@@ -30,7 +30,7 @@ jobs:
       - name: Restaurar arquivos iniciais do site
         run: |
           if [ ! -f public/index.html ] || [ ! -f scripts/sync_wordpress.py ]; then
-            unzip -q setup-bundle.zip -d .
+            unzip -o -q setup-bundle.zip -d .
           fi
 
       - name: Instalar dependências
