@@ -438,14 +438,29 @@ def save_post_data(posts: list[dict]) -> None:
 
 
 def install_gtm_snippet() -> None:
-    """Keep the site's Google Tag Manager container on every static page."""
+    """Keep analytics and current asset versions on every static page."""
     for path in PUBLIC.rglob("*.html"):
-        text = path.read_text(encoding="utf-8")
+        original = path.read_text(encoding="utf-8")
+        text = original
         if GTM_ID not in text:
             text = re.sub(r"</head\s*>", GTM_HEAD + "\n</head>", text, count=1, flags=re.IGNORECASE)
             text = re.sub(r"(<body\b[^>]*>)", r"\1" + GTM_BODY, text, count=1, flags=re.IGNORECASE)
-            path.write_text(text, encoding="utf-8")
 
+        # Article pages are generated from an older article template. Keep
+        # their shared assets versioned too, or browsers may reuse the
+        # pre-sharing JavaScript and never render the new controls.
+        text = re.sub(
+            r'(/assets/css/style\.css)(?:\?[^"\s>]*)?',
+            r"\1?v=7",
+            text,
+        )
+        text = re.sub(
+            r'(/assets/js/site\.js)(?:\?[^"\s>]*)?',
+            r"\1?v=2",
+            text,
+        )
+        if text != original:
+            path.write_text(text, encoding="utf-8")
 
 def import_new_posts() -> int:
     install_gtm_snippet()

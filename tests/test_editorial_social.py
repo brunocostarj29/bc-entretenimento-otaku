@@ -82,5 +82,30 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertIn("www.reddit.com/submit", js)
 
 
+    def test_sync_refreshes_shared_asset_versions_on_all_html_pages(self):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "artigos").mkdir()
+            page = root / "artigos/index.html"
+            page.write_text(
+                '<html><head><link rel="stylesheet" href="/assets/css/style.css?v=6"></head>'
+                '<body><script defer src="/assets/js/site.js"></script></body></html>',
+                encoding="utf-8",
+            )
+            original_public = sync_wordpress.PUBLIC
+            try:
+                sync_wordpress.PUBLIC = root
+                sync_wordpress.install_gtm_snippet()
+                updated = page.read_text(encoding="utf-8")
+                self.assertIn('/assets/css/style.css?v=7', updated)
+                self.assertIn('/assets/js/site.js?v=2', updated)
+                sync_wordpress.install_gtm_snippet()
+                self.assertEqual(page.read_text(encoding="utf-8"), updated)
+            finally:
+                sync_wordpress.PUBLIC = original_public
+
+
 if __name__ == "__main__":
     unittest.main()
