@@ -408,7 +408,7 @@ def update_article_navigation() -> int:
             article.insert_after(nav)
         else:
             continue
-        page_path.write_text("<!doctype html>\\n" + str(soup), encoding="utf-8")
+        page_path.write_text("<!doctype html>\n" + str(soup), encoding="utf-8")
         updated += 1
     return updated
 
