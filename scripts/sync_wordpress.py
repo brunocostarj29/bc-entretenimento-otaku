@@ -356,6 +356,62 @@ def rebuild_archives(new_cards: list[BeautifulSoup]) -> None:
 
 
 
+
+def update_article_navigation() -> int:
+    """Add newest/oldest article links to every published article page."""
+    archive_paths = [PUBLIC / "artigos/index.html"]
+    archive_paths.extend(sorted((PUBLIC / "artigos/pagina").glob("*/index.html"), key=lambda p: int(p.parent.name) if p.parent.name.isdigit() else 0))
+    articles = []
+    seen = set()
+    for archive_path in archive_paths:
+        if not archive_path.exists():
+            continue
+        archive = BeautifulSoup(archive_path.read_text(encoding="utf-8"), "html.parser")
+        for card in archive.select(".archive-section .post-grid .post-card"):
+            image_link = card.select_one(".post-card__image[href]")
+            title_link = card.select_one(".post-card__body h3 a[href]")
+            if not image_link or not title_link:
+                continue
+            href = str(image_link["href"])
+            if href not in seen:
+                seen.add(href)
+                articles.append({"href": href, "title": title_link.get_text(" ", strip=True)})
+
+    updated = 0
+    for page_path in (PUBLIC / "artigos").glob("*/index.html"):
+        soup = BeautifulSoup(page_path.read_text(encoding="utf-8"), "html.parser")
+        for old_nav in soup.select("nav.article-pagination"):
+            old_nav.decompose()
+        current_href = "/artigos/" + page_path.parent.name + "/"
+        current_index = next((i for i, item in enumerate(articles) if item["href"] == current_href), None)
+        if current_index is None:
+            continue
+        nav = soup.new_tag("nav", attrs={"class": "article-pagination", "aria-label": "Navegação entre artigos"})
+        for key, label, css_class in (("newer", "ARTIGO MAIS RECENTE", "article-pagination__newer"), ("older", "ARTIGO MAIS ANTIGO", "article-pagination__older")):
+            target_index = current_index - 1 if key == "newer" else current_index + 1
+            if target_index < 0 or target_index >= len(articles):
+                continue
+            target = articles[target_index]
+            link = soup.new_tag("a", attrs={"class": css_class, "href": target["href"]})
+            caption = soup.new_tag("span", attrs={"class": "article-pagination__label"})
+            caption.string = label
+            title = soup.new_tag("strong")
+            title.string = target["title"]
+            link.append(caption)
+            link.append(title)
+            nav.append(link)
+        related = soup.select_one("section.related")
+        article = soup.select_one("article.article")
+        if related:
+            related.insert_before(nav)
+        elif article:
+            article.insert_after(nav)
+        else:
+            continue
+        page_path.write_text("<!doctype html>\\n" + str(soup), encoding="utf-8")
+        updated += 1
+    return updated
+
 def featured_data_from_archive(archive: BeautifulSoup) -> dict | None:
     """Read the newest article from the already date-sorted first archive page."""
     card = archive.select_one(".archive-section .post-grid .post-card")
@@ -495,12 +551,14 @@ def import_new_posts() -> int:
 
     if not new_posts:
         update_home_feature()
+        update_article_navigation()
         print("Nenhum artigo novo do WordPress para importar.")
         return 0
 
     (PUBLIC / "index.html").write_text("<!doctype html>\n" + str(home), encoding="utf-8")
     save_post_data(local_data)
     rebuild_archives(new_cards)
+    update_article_navigation()
     update_home_feature()
     update_sitemap([post["slug"] for post in new_posts])
     install_gtm_snippet()
