@@ -20,6 +20,21 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertEqual(featured["href"], "/artigos/magic-knight-rayearth/")
         self.assertIn("Magic Knight Rayearth", featured["title"])
 
+    def test_current_homepage_feature_matches_the_latest_archive_article(self):
+        archive = BeautifulSoup(
+            (ROOT / "public/artigos/index.html").read_text(encoding="utf-8"),
+            "html.parser",
+        )
+        home = BeautifulSoup(
+            (ROOT / "public/index.html").read_text(encoding="utf-8"),
+            "html.parser",
+        )
+        featured = sync_wordpress.featured_data_from_archive(archive)
+        feature = home.select_one(".hero-feature")
+        self.assertEqual(feature["href"], featured["href"])
+        self.assertEqual(feature.select_one("img")["src"], featured["image"])
+        self.assertEqual(feature.select_one("strong").get_text(" ", strip=True), featured["title"])
+
     def test_homepage_feature_updater_changes_link_image_date_and_title(self):
         from tempfile import TemporaryDirectory
 
