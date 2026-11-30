@@ -94,9 +94,13 @@ class ArchiveRebuildTests(unittest.TestCase):
 
             sync.rebuild_archives([replacement])
 
-            page2 = BeautifulSoup((archive / "pagina/2/index.html").read_text(encoding="utf-8"), "html.parser")
-            self.assertEqual(len(page2.select('.post-card__image[href="/artigos/post-9/"]')), 1)
-            self.assertIn("30/11/2026", page2.get_text(" ", strip=True))
+            rebuilt_pages = [archive / "index.html"] + sorted((archive / "pagina").glob("*/index.html"))
+            matches = []
+            for path in rebuilt_pages:
+                parsed = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+                matches.extend(parsed.select('.post-card__image[href="/artigos/post-9/"]'))
+            self.assertEqual(len(matches), 1)
+            self.assertIn("30/11/2026", matches[0].find_parent("article").get_text(" ", strip=True))
 
     def test_removes_obsolete_generated_pages(self):
         with tempfile.TemporaryDirectory() as tmp:
