@@ -1,11 +1,13 @@
 import importlib.util
 import hashlib
+from io import BytesIO
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from bs4 import BeautifulSoup
+from PIL import Image
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "sync_wordpress.py"
 SPEC = importlib.util.spec_from_file_location("sync_wordpress", MODULE_PATH)
@@ -149,6 +151,14 @@ class ImageDownloadValidationTests(unittest.TestCase):
         sync.PUBLIC = Path(self.temp.name)
 
     @staticmethod
+    def png_payload():
+        pixels = bytes((i * 73 + i // 7) % 256 for i in range(128 * 128 * 3))
+        image = Image.frombytes("RGB", (128, 128), pixels)
+        buffer = BytesIO()
+        image.save(buffer, format="PNG")
+        return buffer.getvalue()
+
+    @staticmethod
     def response_with(payload):
         response = MagicMock()
         response.__enter__.return_value = response
@@ -166,7 +176,7 @@ class ImageDownloadValidationTests(unittest.TestCase):
 
     def test_detects_real_png_from_bytes_not_response_mime(self):
         url = "https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/real-image.png"
-        payload = b"\x89PNG\r\n\x1a\n" + b"x" * 3000 + b"IEND\xaeB\x60\x82"
+        payload = self.png_payload()
         with patch.object(sync.urllib.request, "urlopen", return_value=self.response_with(payload)):
             result = sync.localize_image(url, "demo")
         self.assertTrue(result.startswith("/assets/images/wp-"))
@@ -180,7 +190,7 @@ class ImageDownloadValidationTests(unittest.TestCase):
         destination = Path(self.temp.name) / "assets/images" / f"wp-{digest}.png"
         destination.parent.mkdir(parents=True)
         destination.write_bytes(b"x" * 928)
-        payload = b"\x89PNG\r\n\x1a\n" + b"y" * 3000 + b"IEND\xaeB\x60\x82"
+        payload = self.png_payload()
         with patch.object(sync.urllib.request, "urlopen", return_value=self.response_with(payload)):
             result = sync.localize_image(url, "demo")
         self.assertEqual(result, f"/assets/images/wp-{digest}.png")
