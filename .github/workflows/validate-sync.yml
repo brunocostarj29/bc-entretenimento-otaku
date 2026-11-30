@@ -1,0 +1,23 @@
+name: Validar sincronizador WordPress
+
+on:
+  pull_request:
+    paths:
+      - "scripts/**"
+      - ".github/workflows/validate-sync.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código da proposta
+        uses: actions/checkout@v4
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Verificar sintaxe Python
+        run: python -m py_compile scripts/sync_wordpress.py
