@@ -138,41 +138,55 @@ def localize_image(url: str, slug: str) -> str:
     )
     if not allowed:
         return url
-    try:
-        request = urllib.request.Request(
-            url,
-            headers={"User-Agent": "BC-Entretenimento-Otaku-Site-Sync/1.0"},
+
+    # The custom domain can return 404 for media that remains available in
+    # the site's original WordPress.com storage. Retry those uploads against
+    # the canonical WordPress.com subdomain before leaving a remote URL.
+    candidates = [url]
+    if host == "bcentretenimentootaku.com.br" and parsed.path.startswith("/wp-content/uploads/"):
+        fallback = urllib.parse.urlunparse(
+            parsed._replace(netloc="bcentretenimentootakubr.wordpress.com")
         )
-        with urllib.request.urlopen(request, timeout=25) as response:
-            content_type = response.headers.get_content_type()
-            payload = response.read(15 * 1024 * 1024 + 1)
-        if len(payload) > 15 * 1024 * 1024:
-            print(f"Imagem ignorada (maior que 15 MB): {url}", file=sys.stderr)
-            return url
-        extensions = {
-            "image/jpeg": ".jpg",
-            "image/png": ".png",
-            "image/webp": ".webp",
-            "image/gif": ".gif",
-            "image/avif": ".avif",
-        }
-        extension = extensions.get(content_type)
-        if not extension:
-            extension = Path(parsed.path).suffix.lower()
-        if extension not in (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"):
-            extension = mimetypes.guess_extension(content_type) or ".img"
-        digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:20]
-        filename = f"wp-{digest}{extension}"
-        destination = PUBLIC / "assets/images" / filename
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        if not destination.exists():
-            destination.write_bytes(payload)
-        return f"/assets/images/{filename}"
-    except Exception as exc:
-        print(f"Não foi possível baixar imagem de {slug}: {url} ({exc})", file=sys.stderr)
-        return url
+        if fallback != url:
+            candidates.append(fallback)
 
+    last_error: Exception | None = None
+    for candidate in candidates:
+        try:
+            request = urllib.request.Request(
+                candidate,
+                headers={"User-Agent": "BC-Entretenimento-Otaku-Site-Sync/1.0"},
+            )
+            with urllib.request.urlopen(request, timeout=25) as response:
+                content_type = response.headers.get_content_type()
+                payload = response.read(15 * 1024 * 1024 + 1)
+            if len(payload) > 15 * 1024 * 1024:
+                print(f"Imagem ignorada (maior que 15 MB): {candidate}", file=sys.stderr)
+                return url
+            extensions = {
+                "image/jpeg": ".jpg",
+                "image/png": ".png",
+                "image/webp": ".webp",
+                "image/gif": ".gif",
+                "image/avif": ".avif",
+            }
+            extension = extensions.get(content_type)
+            if not extension:
+                extension = Path(urllib.parse.urlparse(candidate).path).suffix.lower()
+            if extension not in (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"):
+                extension = mimetypes.guess_extension(content_type) or ".img"
+            digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:20]
+            filename = f"wp-{digest}{extension}"
+            destination = PUBLIC / "assets/images" / filename
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if not destination.exists():
+                destination.write_bytes(payload)
+            return f"/assets/images/{filename}"
+        except Exception as exc:
+            last_error = exc
 
+    print(f"Não foi possível baixar imagem de {slug}: {url} ({last_error})", file=sys.stderr)
+    return url
 def localize_srcset(value: str, slug: str) -> str:
     candidates = []
     for candidate in (value or "").split(","):
