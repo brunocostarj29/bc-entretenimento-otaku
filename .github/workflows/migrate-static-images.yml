@@ -6,6 +6,7 @@ on:
       - fix/sync-artigos-e-imagens
     paths:
       - ".github/workflows/migrate-static-images.yml"
+      - "scripts/sync_wordpress.py"
   workflow_dispatch:
 
 permissions:
