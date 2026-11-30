@@ -107,5 +107,37 @@ class EditorialAndSocialTests(unittest.TestCase):
                 sync_wordpress.PUBLIC = original_public
 
 
+    def test_article_navigation_links_adjacent_posts_and_handles_boundaries(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            articles = root / "artigos"
+            (articles / "pagina/2").mkdir(parents=True)
+            slugs = ("novo", "meio", "antigo")
+            cards = []
+            for slug in slugs:
+                page = articles / slug / "index.html"
+                page.parent.mkdir(parents=True)
+                page.write_text('<html><body><article class="article">Texto</article><section class="related">Relacionados</section></body></html>', encoding="utf-8")
+                cards.append('<article class="post-card"><a class="post-card__image" href="/artigos/' + slug + '/"></a><div class="post-card__body"><h3><a href="/artigos/' + slug + '/">' + slug + '</a></h3></div></article>')
+            (articles / "index.html").write_text('<section class="archive-section"><div class="post-grid">' + ''.join(cards[:2]) + '</div></section>', encoding="utf-8")
+            (articles / "pagina/2/index.html").write_text('<section class="archive-section"><div class="post-grid">' + cards[2] + '</div></section>', encoding="utf-8")
+            original = sync_wordpress.PUBLIC
+            try:
+                sync_wordpress.PUBLIC = root
+                self.assertEqual(sync_wordpress.update_article_navigation(), 3)
+                newest = BeautifulSoup((articles / "novo/index.html").read_text(encoding="utf-8"), "html.parser")
+                middle = BeautifulSoup((articles / "meio/index.html").read_text(encoding="utf-8"), "html.parser")
+                oldest = BeautifulSoup((articles / "antigo/index.html").read_text(encoding="utf-8"), "html.parser")
+                self.assertIsNone(newest.select_one(".article-pagination__newer"))
+                self.assertEqual(newest.select_one(".article-pagination__older")["href"], "/artigos/meio/")
+                self.assertEqual(middle.select_one(".article-pagination__newer")["href"], "/artigos/novo/")
+                self.assertEqual(middle.select_one(".article-pagination__older")["href"], "/artigos/antigo/")
+                self.assertEqual(oldest.select_one(".article-pagination__newer")["href"], "/artigos/meio/")
+                self.assertIsNone(oldest.select_one(".article-pagination__older"))
+            finally:
+                sync_wordpress.PUBLIC = original
+
+
 if __name__ == "__main__":
     unittest.main()
