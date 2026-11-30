@@ -17,7 +17,7 @@
 .article-share{max-width:810px;margin:-8px auto 30px;padding:17px 0 19px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .article-share__title,.footer-social__title{display:block;margin-bottom:11px;color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
 .article-share__links,.footer-social__links{display:flex;flex-wrap:wrap;gap:8px}
-.share-button,.footer-social__links a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 13px;border:1px solid #48404a;border-radius:999px;background:#1b1a21;color:#e8ded4;font:700 11px/1.2 inherit;text-decoration:none;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.share-button,.footer-social__links a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 13px;border:1px solid #48404a;border-radius:999px;background:#1b1a21;color:#e8ded4;font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;text-decoration:none;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
 .share-button:hover,.share-button:focus-visible,.footer-social__links a:hover,.footer-social__links a:focus-visible{border-color:var(--gold);background:#29232a;color:var(--gold)}
 .share-button--primary{border-color:#80513c;background:#39251f;color:#fff}
 .footer-social{padding:0 0 22px}
