@@ -387,7 +387,7 @@ def update_article_navigation() -> int:
         if current_index is None:
             continue
         nav = soup.new_tag("nav", attrs={"class": "article-pagination", "aria-label": "Navegação entre artigos"})
-        for key, label, css_class in (("newer", "← MAIS RECENTE", "article-pagination__newer"), ("older", "MAIS ANTIGO →", "article-pagination__older")):
+        for key, label, css_class in (("newer", "Próximo artigo", "article-pagination__newer"), ("older", "Artigo anterior", "article-pagination__older")):
             target_index = current_index - 1 if key == "newer" else current_index + 1
             if target_index < 0 or target_index >= len(articles):
                 continue
