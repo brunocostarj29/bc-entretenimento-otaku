@@ -1,0 +1,50 @@
+name: Migrar imagens dos artigos para arquivos locais
+
+on:
+  push:
+    branches:
+      - fix/sync-artigos-e-imagens
+    paths:
+      - ".github/workflows/migrate-static-images.yml"
+      - "scripts/sync_wordpress.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: migrate-static-images
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar a branch do PR
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Instalar dependências
+        run: python -m pip install -r requirements.txt
+
+      - name: Baixar e localizar imagens dos artigos
+        run: python scripts/sync_wordpress.py
+
+      - name: Registrar imagens e páginas atualizadas
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração de imagens foi produzida."
+          else
+            git commit -m "Migra imagens dos artigos para arquivos locais"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

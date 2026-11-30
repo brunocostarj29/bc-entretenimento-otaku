@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import html
+import hashlib
 import json
 import math
+import mimetypes
 import os
 import re
 import sys
@@ -118,18 +120,104 @@ def wp_image(post: dict) -> str:
     return str(image.get("src")) if image and image.get("src") else "/assets/images/placeholder.svg"
 
 
-def normalize_content(content: str) -> str:
+def localize_image(url: str, slug: str) -> str:
+    """Download WordPress-hosted images into the static site's asset directory."""
+    url = html.unescape((url or "").strip())
+    if not url or url.startswith(("data:", "/", "#")):
+        return url
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        return url
+    host = (parsed.hostname or "").lower()
+    allowed = (
+        host == "bcentretenimentootaku.com.br"
+        or host.endswith(".wordpress.com")
+        or host == "wordpress.com"
+        or host.endswith(".wp.com")
+        or host.endswith(".files.wordpress.com")
+    )
+    if not allowed:
+        return url
+
+    # The custom domain can return 404 for media that remains available in
+    # the site's original WordPress.com storage. Retry those uploads against
+    # the canonical WordPress.com subdomain before leaving a remote URL.
+    candidates = [url]
+    if host == "bcentretenimentootaku.com.br" and parsed.path.startswith("/wp-content/uploads/"):
+        fallback = urllib.parse.urlunparse(
+            parsed._replace(netloc="bcentretenimentootakubr.wordpress.com")
+        )
+        if fallback != url:
+            candidates.append(fallback)
+
+    last_error: Exception | None = None
+    for candidate in candidates:
+        try:
+            request = urllib.request.Request(
+                candidate,
+                headers={"User-Agent": "BC-Entretenimento-Otaku-Site-Sync/1.0"},
+            )
+            with urllib.request.urlopen(request, timeout=25) as response:
+                content_type = response.headers.get_content_type()
+                payload = response.read(15 * 1024 * 1024 + 1)
+            if len(payload) > 15 * 1024 * 1024:
+                print(f"Imagem ignorada (maior que 15 MB): {candidate}", file=sys.stderr)
+                return url
+            extensions = {
+                "image/jpeg": ".jpg",
+                "image/png": ".png",
+                "image/webp": ".webp",
+                "image/gif": ".gif",
+                "image/avif": ".avif",
+            }
+            extension = extensions.get(content_type)
+            if not extension:
+                extension = Path(urllib.parse.urlparse(candidate).path).suffix.lower()
+            if extension not in (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"):
+                extension = mimetypes.guess_extension(content_type) or ".img"
+            digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:20]
+            filename = f"wp-{digest}{extension}"
+            destination = PUBLIC / "assets/images" / filename
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if not destination.exists():
+                destination.write_bytes(payload)
+            return f"/assets/images/{filename}"
+        except Exception as exc:
+            last_error = exc
+
+    print(f"Não foi possível baixar imagem de {slug}: {url} ({last_error})", file=sys.stderr)
+    return url
+def localize_srcset(value: str, slug: str) -> str:
+    candidates = []
+    for candidate in (value or "").split(","):
+        parts = candidate.strip().split()
+        if not parts:
+            continue
+        parts[0] = localize_image(parts[0], slug)
+        candidates.append(" ".join(parts))
+    return ", ".join(candidates)
+
+
+def normalize_content(content: str, slug: str) -> str:
     content = re.sub(r"<!--\s*/?wp:.*?-->", "", content or "", flags=re.DOTALL)
     content = content.replace(
         "https://bcentretenimentootakubr.wordpress.com",
         SITE_URL,
     )
-    return content.strip()
+    soup = BeautifulSoup(content, "html.parser")
+    for media in soup.select("img, source"):
+        for attribute in ("src", "data-src", "data-lazy-src", "data-orig-file", "data-large-file", "data-medium-file"):
+            if media.get(attribute):
+                media[attribute] = localize_image(str(media[attribute]), slug)
+        for attribute in ("srcset", "data-srcset"):
+            if media.get(attribute):
+                media[attribute] = localize_srcset(str(media[attribute]), slug)
+    return str(soup).strip()
 
 
 def make_post_data(post: dict, published: datetime) -> dict:
     title = rendered_text(post.get("title", {}).get("rendered", ""))
-    content = normalize_content(post.get("content", {}).get("rendered", ""))
+    content = normalize_content(post.get("content", {}).get("rendered", ""), str(post.get("slug", "")))
     excerpt = rendered_text(post.get("excerpt", {}).get("rendered", ""))
     if not excerpt:
         excerpt = rendered_text(content)[:240].rstrip()
@@ -139,7 +227,7 @@ def make_post_data(post: dict, published: datetime) -> dict:
     if not slug or not title or not content:
         raise ValueError(f"Artigo WordPress sem título, conteúdo ou slug: {post.get('id')}")
     tags = wp_terms(post)
-    image = wp_image(post)
+    image = localize_image(wp_image(post), slug)
     return {
         "slug": slug,
         "title": title,
@@ -309,12 +397,24 @@ def build_pagination(soup: BeautifulSoup, current: int, pages: int) -> None:
 
 
 def rebuild_archives(new_cards: list[BeautifulSoup]) -> None:
+    """Rebuild every archive page without truncating the existing catalog."""
     first = PUBLIC / "artigos/index.html"
-    page_two = PUBLIC / "artigos/pagina/2/index.html"
-    page_three = PUBLIC / "artigos/pagina/3/index.html"
+    if not first.exists():
+        raise FileNotFoundError(f"Arquivo-base do arquivo não encontrado: {first}")
+
+    archive_dir = PUBLIC / "artigos"
+    page_files = sorted(
+        (
+            path for path in archive_dir.glob("pagina/*/index.html")
+            if path.parent.name.isdigit()
+        ),
+        key=lambda path: int(path.parent.name),
+    )
     templates = [BeautifulSoup(first.read_text(encoding="utf-8"), "html.parser")]
-    for page in (page_two, page_three):
-        templates.append(BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser") if page.exists() else BeautifulSoup(first.read_text(encoding="utf-8"), "html.parser"))
+    templates.extend(
+        BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+        for path in page_files
+    )
 
     cards: list[BeautifulSoup] = []
     seen: set[str] = set()
@@ -325,17 +425,32 @@ def rebuild_archives(new_cards: list[BeautifulSoup]) -> None:
             if href and href not in seen:
                 seen.add(href)
                 cards.append(BeautifulSoup(str(card), "html.parser").article)
+
+    replacements = {}
     for card in new_cards:
         anchor = card.select_one(".post-card__image")
         href = anchor.get("href") if anchor else None
-        if href and href not in seen:
+        if href:
+            replacements[href] = BeautifulSoup(str(card), "html.parser").article
+
+    if replacements:
+        cards = [
+            replacements.get(
+                (card.select_one(".post-card__image") or {}).get("href"),
+                card,
+            )
+            for card in cards
+        ]
+    for href, card in replacements.items():
+        if href not in seen:
             seen.add(href)
-            cards.append(BeautifulSoup(str(card), "html.parser").article)
+            cards.append(card)
 
     cards.sort(key=card_date, reverse=True)
     total_pages = max(1, math.ceil(len(cards) / CARDS_PER_PAGE))
     for page_num in range(1, total_pages + 1):
-        soup = templates[page_num - 1] if page_num <= len(templates) else BeautifulSoup(str(templates[-1]), "html.parser")
+        template_index = min(page_num - 1, len(templates) - 1)
+        soup = BeautifulSoup(str(templates[template_index]), "html.parser")
         eyebrow = soup.select_one(".archive-section .section-heading .eyebrow")
         if eyebrow:
             eyebrow.string = f"PÁGINA {page_num} DE {total_pages}"
@@ -349,9 +464,18 @@ def rebuild_archives(new_cards: list[BeautifulSoup]) -> None:
                 fragment = BeautifulSoup(str(card), "html.parser")
                 grid.append(fragment.article)
         build_pagination(soup, page_num, total_pages)
-        path = first if page_num == 1 else PUBLIC / f"artigos/pagina/{page_num}/index.html"
+        path = first if page_num == 1 else archive_dir / f"pagina/{page_num}/index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("<!doctype html>\n" + str(soup), encoding="utf-8")
+        path.write_text("<!doctype html>\\n" + str(soup), encoding="utf-8")
+
+    # Remove only obsolete generated pagination pages; preserve page one.
+    for stale_page in page_files:
+        if int(stale_page.parent.name) > total_pages:
+            stale_page.unlink()
+            try:
+                stale_page.parent.rmdir()
+            except OSError:
+                pass
 
 
 def update_sitemap(slugs: list[str]) -> None:
@@ -399,15 +523,60 @@ def install_gtm_snippet() -> None:
 def import_new_posts() -> int:
     install_gtm_snippet()
     published_posts = fetch_posts()
+    remote_by_slug = {
+        str(item.get("slug", "")): item
+        for item in published_posts
+        if item.get("slug")
+    }
     local_data = load_post_data()
-    existing_slugs = {str(post.get("slug", "")) for post in local_data}
     template_path = PUBLIC / "artigos/one-punch-man/index.html"
     template = template_path.read_text(encoding="utf-8")
-    home = BeautifulSoup((PUBLIC / "index.html").read_text(encoding="utf-8"), "html.parser")
+    home_path = PUBLIC / "index.html"
+    home = BeautifulSoup(home_path.read_text(encoding="utf-8"), "html.parser")
     home_grid = home.select_one(".post-grid")
     new_posts: list[dict] = []
-    new_cards: list[BeautifulSoup] = []
+    changed_cards: list[BeautifulSoup] = []
+    updated_count = 0
+    data_changed = False
 
+    # Re-localize images already present in the static catalog and refresh posts
+    # only when WordPress reports a newer modification timestamp.
+    for index, local_post in enumerate(local_data):
+        slug = str(local_post.get("slug", ""))
+        if not slug:
+            continue
+        remote = remote_by_slug.get(slug)
+        remote_modified = parse_date(remote.get("modified_gmt") or remote.get("modified")) if remote else None
+        local_modified = parse_date(local_post.get("modified"))
+        post_updated = False
+        if remote and remote_modified and (local_modified is None or remote_modified > local_modified):
+            published = parse_date(remote.get("date_gmt") or remote.get("date"))
+            if published:
+                refreshed = make_post_data(remote, published)
+                refreshed["modified"] = remote.get("modified_gmt") or remote_modified.isoformat().replace("+00:00", "Z")
+                local_post.update(refreshed)
+                updated_count += 1
+                post_updated = True
+                data_changed = True
+
+        old_content = str(local_post.get("content", ""))
+        localized_content = normalize_content(old_content, slug)
+        if localized_content != old_content:
+            local_post["content"] = localized_content
+            data_changed = True
+        old_hero = str(local_post.get("hero_local", ""))
+        localized_hero = localize_image(old_hero, slug) if old_hero.startswith(("http://", "https://")) else old_hero
+        if localized_hero != old_hero:
+            local_post["hero_local"] = localized_hero
+            data_changed = True
+
+        page = PUBLIC / f"artigos/{slug}/index.html"
+        if page.exists() and (post_updated or localized_content != old_content or localized_hero != old_hero):
+            page.write_text(article_html(local_post, page.read_text(encoding="utf-8")), encoding="utf-8")
+            changed_cards.append(card_for(local_post, home))
+
+    # Import only genuinely new posts after the integration's configured start date.
+    existing_slugs = {str(post.get("slug", "")) for post in local_data}
     for raw_post in published_posts:
         published = parse_date(raw_post.get("date_gmt") or raw_post.get("date"))
         if published is None or published <= SYNC_AFTER:
@@ -421,24 +590,36 @@ def import_new_posts() -> int:
         page.write_text(article_html(post, template), encoding="utf-8")
         local_data.append(post)
         new_posts.append(post)
-        card = card_for(post, home)
-        new_cards.append(card)
-        if home_grid:
-            home_grid.insert(0, card)
+        changed_cards.append(card_for(post, home))
         existing_slugs.add(post["slug"])
+        if home_grid:
+            home_grid.insert(0, card_for(post, home))
 
-    if not new_posts:
-        print("Nenhum artigo novo do WordPress para importar.")
+    # Refresh matching cards on the homepage without disturbing its other sections.
+    if home_grid:
+        for card in changed_cards:
+            anchor = card.select_one(".post-card__image")
+            href = anchor.get("href") if anchor else None
+            if not href:
+                continue
+            current = home_grid.select_one(f'.post-card__image[href="{href}"]')
+            if current:
+                current_card = current.find_parent("article", class_="post-card")
+                if current_card:
+                    current_card.replace_with(card)
+    if changed_cards:
+        rebuild_archives(changed_cards)
+    if data_changed or new_posts:
+        save_post_data(local_data)
+    if changed_cards or data_changed or new_posts:
+        home_path.write_text("<!doctype html>\n" + str(home), encoding="utf-8")
+        update_sitemap([post["slug"] for post in new_posts])
+        install_gtm_snippet()
+    if not changed_cards and not data_changed and not new_posts:
+        print("Nenhuma alteração nos artigos do WordPress.")
         return 0
-
-    (PUBLIC / "index.html").write_text("<!doctype html>\n" + str(home), encoding="utf-8")
-    save_post_data(local_data)
-    rebuild_archives(new_cards)
-    update_sitemap([post["slug"] for post in new_posts])
-    install_gtm_snippet()
-    print(f"Artigos importados do WordPress: {len(new_posts)}")
-    return len(new_posts)
-
+    print(f"Artigos atualizados: {updated_count}; novos artigos importados: {len(new_posts)}")
+    return len(new_posts) + updated_count
 
 if __name__ == "__main__":
     try:
