@@ -510,6 +510,7 @@ def import_new_posts() -> int:
         remote = remote_by_slug.get(slug)
         remote_modified = parse_date(remote.get("modified_gmt") or remote.get("modified")) if remote else None
         local_modified = parse_date(local_post.get("modified"))
+        post_updated = False
         if remote and remote_modified and (local_modified is None or remote_modified > local_modified):
             published = parse_date(remote.get("date_gmt") or remote.get("date"))
             if published:
@@ -517,6 +518,7 @@ def import_new_posts() -> int:
                 refreshed["modified"] = remote.get("modified_gmt") or remote_modified.isoformat().replace("+00:00", "Z")
                 local_post.update(refreshed)
                 updated_count += 1
+                post_updated = True
                 data_changed = True
 
         old_content = str(local_post.get("content", ""))
@@ -531,10 +533,7 @@ def import_new_posts() -> int:
             data_changed = True
 
         page = PUBLIC / f"artigos/{slug}/index.html"
-        if page.exists() and (localized_content != old_content or localized_hero != old_hero or updated_count):
-            page.write_text(article_html(local_post, page.read_text(encoding="utf-8")), encoding="utf-8")
-            changed_cards.append(card_for(local_post, home))
-        elif page.exists() and remote and remote_modified and local_modified and remote_modified > local_modified:
+        if page.exists() and (post_updated or localized_content != old_content or localized_hero != old_hero):
             page.write_text(article_html(local_post, page.read_text(encoding="utf-8")), encoding="utf-8")
             changed_cards.append(card_for(local_post, home))
 
