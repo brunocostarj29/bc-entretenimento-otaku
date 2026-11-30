@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import html
 import hashlib
+from io import BytesIO
 import json
 import math
 import mimetypes
@@ -18,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from bs4 import BeautifulSoup
+from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,29 +123,31 @@ def wp_image(post: dict) -> str:
 
 
 def detect_image_format(payload: bytes) -> str | None:
-    """Return a safe extension only when the bytes have a recognized image signature.
+    """Return an extension only for a complete, decodable image file.
 
-    Tiny responses are commonly WordPress/theme placeholder assets or HTML error
-    bodies returned with an incorrect image content type. Rejecting them avoids
-    saving the same 928-byte fallback as dozens of unrelated article images.
+    WordPress/theme fallback responses observed in the repository are 928-byte
+    files reused for dozens of unrelated URLs. Reject tiny payloads, then ask
+    Pillow to parse and verify the actual image rather than trusting HTTP MIME
+    headers or the URL suffix.
     """
-    if len(payload) < 2048:
+    if len(payload) < 1024:
         return None
-    if payload.startswith(b"\\xff\\xd8\\xff") and payload.endswith(b"\\xff\\xd9"):
-        return ".jpg"
-    if payload.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and payload.endswith(b"IEND\\xaeB\\x60\\x82"):
-        return ".png"
-    if payload.startswith((b"GIF87a", b"GIF89a")) and payload.endswith(b";"):
-        return ".gif"
-    if payload.startswith(b"RIFF") and payload[8:12] == b"WEBP":
-        declared_size = int.from_bytes(payload[4:8], "little") + 8
-        if declared_size <= len(payload):
-            return ".webp"
-    if len(payload) >= 16 and payload[4:8] == b"ftyp" and (
-        b"avif" in payload[8:32] or b"avis" in payload[8:32]
-    ):
-        return ".avif"
-    return None
+    try:
+        with Image.open(BytesIO(payload)) as image:
+            image_format = (image.format or "").upper()
+            width, height = image.size
+            if width < 16 or height < 16:
+                return None
+            image.verify()
+    except Exception:
+        return None
+    return {
+        "JPEG": ".jpg",
+        "PNG": ".png",
+        "WEBP": ".webp",
+        "GIF": ".gif",
+        "AVIF": ".avif",
+    }.get(image_format)
 
 
 def localize_image(url: str, slug: str) -> str:
