@@ -33,3 +33,29 @@
 .article-pagination__older{text-align:center}.article-pagination__newer{text-align:center}
 .article-pagination__label{font-size:0;font-weight:800;letter-spacing:.8px;white-space:nowrap}.article-pagination__label::after{font-size:12px;letter-spacing:.2px}.article-pagination__newer .article-pagination__label::after{content:"Próximo artigo"}.article-pagination__older .article-pagination__label::after{content:"Artigo anterior"}.article-pagination a strong{display:none}
 @media(max-width:520px){.article-pagination{justify-content:center;gap:12px;padding:12px 0}.article-pagination a{padding:7px 10px}.article-pagination__label{font-size:8px;letter-spacing:.5px}}
+
+
+/* Correção definitiva: centraliza e separa os controles de navegação */
+nav.article-pagination{
+  display:grid !important;
+  grid-template-columns:repeat(2,max-content);
+  justify-content:center !important;
+  justify-items:center;
+  align-items:center;
+  column-gap:24px !important;
+  row-gap:12px;
+  width:100%;
+  max-width:810px;
+  margin-left:auto !important;
+  margin-right:auto !important;
+  box-sizing:border-box;
+}
+nav.article-pagination > a{
+  float:none !important;
+  margin:0 !important;
+  justify-self:center;
+  flex:none;
+}
+@media(max-width:520px){
+  nav.article-pagination{column-gap:14px !important;padding-left:8px;padding-right:8px}
+}
