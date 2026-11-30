@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import html
 import hashlib
+from io import BytesIO
 import json
 import math
 import mimetypes
@@ -18,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from bs4 import BeautifulSoup
+from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -120,8 +122,36 @@ def wp_image(post: dict) -> str:
     return str(image.get("src")) if image and image.get("src") else "/assets/images/placeholder.svg"
 
 
+def detect_image_format(payload: bytes) -> str | None:
+    """Return an extension only for a complete, decodable image file.
+
+    WordPress/theme fallback responses observed in the repository are 928-byte
+    files reused for dozens of unrelated URLs. Reject tiny payloads, then ask
+    Pillow to parse and verify the actual image rather than trusting HTTP MIME
+    headers or the URL suffix.
+    """
+    if len(payload) < 1024:
+        return None
+    try:
+        with Image.open(BytesIO(payload)) as image:
+            image_format = (image.format or "").upper()
+            width, height = image.size
+            if width < 16 or height < 16:
+                return None
+            image.verify()
+    except Exception:
+        return None
+    return {
+        "JPEG": ".jpg",
+        "PNG": ".png",
+        "WEBP": ".webp",
+        "GIF": ".gif",
+        "AVIF": ".avif",
+    }.get(image_format)
+
+
 def localize_image(url: str, slug: str) -> str:
-    """Download WordPress-hosted images into the static site's asset directory."""
+    """Download WordPress images only after validating their actual file bytes."""
     url = html.unescape((url or "").strip())
     if not url or url.startswith(("data:", "/", "#")):
         return url
@@ -139,9 +169,7 @@ def localize_image(url: str, slug: str) -> str:
     if not allowed:
         return url
 
-    # The custom domain can return 404 for media that remains available in
-    # the site's original WordPress.com storage. Retry those uploads against
-    # the canonical WordPress.com subdomain before leaving a remote URL.
+    # WordPress media may still exist on the canonical WordPress.com host.
     candidates = [url]
     if host == "bcentretenimentootaku.com.br" and parsed.path.startswith("/wp-content/uploads/"):
         fallback = urllib.parse.urlunparse(
@@ -158,34 +186,30 @@ def localize_image(url: str, slug: str) -> str:
                 headers={"User-Agent": "BC-Entretenimento-Otaku-Site-Sync/1.0"},
             )
             with urllib.request.urlopen(request, timeout=25) as response:
-                content_type = response.headers.get_content_type()
                 payload = response.read(15 * 1024 * 1024 + 1)
             if len(payload) > 15 * 1024 * 1024:
-                print(f"Imagem ignorada (maior que 15 MB): {candidate}", file=sys.stderr)
-                return url
-            extensions = {
-                "image/jpeg": ".jpg",
-                "image/png": ".png",
-                "image/webp": ".webp",
-                "image/gif": ".gif",
-                "image/avif": ".avif",
-            }
-            extension = extensions.get(content_type)
-            if not extension:
-                extension = Path(urllib.parse.urlparse(candidate).path).suffix.lower()
-            if extension not in (".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"):
-                extension = mimetypes.guess_extension(content_type) or ".img"
+                last_error = ValueError("imagem excede 15 MB")
+                continue
+            extension = detect_image_format(payload)
+            if extension is None:
+                last_error = ValueError(
+                    f"resposta não parece ser uma imagem válida ({len(payload)} bytes)"
+                )
+                continue
+
             digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:20]
             filename = f"wp-{digest}{extension}"
             destination = PUBLIC / "assets/images" / filename
             destination.parent.mkdir(parents=True, exist_ok=True)
-            if not destination.exists():
+            # Replace a previous invalid/placeholder file instead of trusting
+            # that an existing path contains the same valid image.
+            if not destination.exists() or detect_image_format(destination.read_bytes()) is None:
                 destination.write_bytes(payload)
             return f"/assets/images/{filename}"
         except Exception as exc:
             last_error = exc
 
-    print(f"Não foi possível baixar imagem de {slug}: {url} ({last_error})", file=sys.stderr)
+    print(f"Não foi possível validar/baixar imagem de {slug}: {url} ({last_error})", file=sys.stderr)
     return url
 def localize_srcset(value: str, slug: str) -> str:
     candidates = []

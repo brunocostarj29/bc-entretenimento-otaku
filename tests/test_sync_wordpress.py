@@ -1,10 +1,14 @@
 import importlib.util
+import random
+import hashlib
+from io import BytesIO
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from bs4 import BeautifulSoup
+from PIL import Image
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "sync_wordpress.py"
 SPEC = importlib.util.spec_from_file_location("sync_wordpress", MODULE_PATH)
@@ -139,6 +143,67 @@ class ContentNormalizationTests(unittest.TestCase):
         self.assertEqual(parsed.img["data-src"], "/assets/local.jpg")
         self.assertEqual(parsed.source["srcset"], "/assets/local.jpg 1x")
 
+
+
+class ImageDownloadValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        sync.PUBLIC = Path(self.temp.name)
+
+    @staticmethod
+    def png_payload():
+        pixels = random.Random(42).randbytes(128 * 128 * 3)
+        image = Image.frombytes("RGB", (128, 128), pixels)
+        buffer = BytesIO()
+        image.save(buffer, format="PNG")
+        return buffer.getvalue()
+
+    @staticmethod
+    def response_with(payload):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = payload
+        # Deliberately incorrect MIME: the file signature must be authoritative.
+        response.headers.get_content_type.return_value = "text/html"
+        return response
+
+    def test_rejects_small_placeholder_or_error_body(self):
+        url = "https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/missing.webp"
+        with patch.object(sync.urllib.request, "urlopen", return_value=self.response_with(b"x" * 928)):
+            result = sync.localize_image(url, "demo")
+        self.assertEqual(result, url)
+        self.assertFalse((Path(self.temp.name) / "assets/images").exists())
+
+    def test_detects_real_png_from_bytes_not_response_mime(self):
+        url = "https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/real-image.png"
+        payload = self.png_payload()
+        with patch.object(sync.urllib.request, "urlopen", return_value=self.response_with(payload)):
+            result = sync.localize_image(url, "demo")
+        self.assertTrue(result.startswith("/assets/images/wp-"))
+        self.assertTrue(result.endswith(".png"))
+        saved = Path(self.temp.name) / result.lstrip("/")
+        self.assertEqual(saved.read_bytes(), payload)
+
+    def test_replaces_existing_invalid_placeholder_file(self):
+        url = "https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/repaired.png"
+        digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:20]
+        destination = Path(self.temp.name) / "assets/images" / f"wp-{digest}.png"
+        destination.parent.mkdir(parents=True)
+        destination.write_bytes(b"x" * 928)
+        payload = self.png_payload()
+        with patch.object(sync.urllib.request, "urlopen", return_value=self.response_with(payload)):
+            result = sync.localize_image(url, "demo")
+        self.assertEqual(result, f"/assets/images/wp-{digest}.png")
+        self.assertEqual(destination.read_bytes(), payload)
+
+    def test_rejects_html_even_when_url_ends_in_webp(self):
+        url = "https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/fake.webp"
+        html_body = b"<!doctype html><html><body>not an image</body></html>" * 80
+        with patch.object(sync.urllib.request, "urlopen", return_value=self.response_with(html_body)):
+            result = sync.localize_image(url, "demo")
+        self.assertEqual(result, url)
+        self.assertFalse((Path(self.temp.name) / "assets/images").exists())
 
 if __name__ == "__main__":
     unittest.main()
