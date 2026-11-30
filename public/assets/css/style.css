@@ -27,9 +27,9 @@
 
 
 /* Navegação entre artigos */
-.article-pagination{max-width:810px;margin:0 auto 38px;padding:20px 0;border-block:1px solid var(--line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.article-pagination a{display:flex;flex-direction:column;gap:7px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:#e9ded3;text-decoration:none;transition:border-color .2s,background .2s}
+.article-pagination{max-width:810px;margin:0 auto 30px;padding:14px 0;border-block:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.article-pagination a{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--gold);text-decoration:none;transition:border-color .2s,background .2s}
 .article-pagination a:hover,.article-pagination a:focus-visible{border-color:var(--gold);background:#29232a}
-.article-pagination__older{text-align:right;grid-column:2}.article-pagination__newer{grid-column:1}
-.article-pagination__label{color:var(--gold);font-size:9px;font-weight:800;letter-spacing:1.2px}.article-pagination strong{font-size:13px;line-height:1.45}
-@media(max-width:520px){.article-pagination{gap:8px}.article-pagination a{padding:12px 10px}.article-pagination strong{font-size:11px}}
+.article-pagination__older{text-align:right;margin-left:auto}.article-pagination__newer{margin-right:auto}
+.article-pagination__label{font-size:0;font-weight:800;letter-spacing:.8px;white-space:nowrap}.article-pagination__label::after{font-size:12px;letter-spacing:.2px}.article-pagination__newer .article-pagination__label::after{content:"Próximo artigo"}.article-pagination__older .article-pagination__label::after{content:"Artigo anterior"}.article-pagination a strong{display:none}
+@media(max-width:520px){.article-pagination{gap:8px;padding:12px 0}.article-pagination a{padding:7px 9px}.article-pagination__label{font-size:8px;letter-spacing:.5px}}
