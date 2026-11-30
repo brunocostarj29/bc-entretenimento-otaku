@@ -10,4 +10,68 @@ function item(p){const img=p.hero_local||'/assets/images/placeholder.svg';return
 function search(q){if(!results||!status)return;const term=(q||'').trim().toLocaleLowerCase('pt-BR');if(!term){status.textContent='Digite um título, anime, personagem ou tema para pesquisar.';results.innerHTML='';return;}const found=data.filter(p=>[p.title,p.excerpt,...(p.tags||[])].join(' ').toLocaleLowerCase('pt-BR').includes(term));status.textContent=found.length?`${found.length} resultado(s) para “${q}”.`:`Nenhum resultado para “${q}”.`;results.innerHTML=found.map(item).join('');}
 if(form&&field){const q=new URLSearchParams(location.search).get('q')||'';field.value=q;search(q);form.addEventListener('submit',e=>{e.preventDefault();const u=new URL(location.href);u.searchParams.set('q',field.value);history.replaceState({},'',u);search(field.value);});}
 const archiveSearch=new URLSearchParams(location.search).get('tag');if(archiveSearch){const grid=document.querySelector('.archive-section .post-grid');if(grid){const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');const needle=normalize(archiveSearch);const found=data.filter(p=>(p.tags||[]).some(t=>normalize(t)===needle||normalize(t).includes(needle)));grid.innerHTML=found.map(item).join('');const status=grid.parentElement.querySelector('.section-heading h2');if(status)status.textContent=`${found.length} publicação(ões) nesta etiqueta`;if(!found.length){const note=document.createElement('p');note.className='search-status';note.textContent='Não há artigos com essa etiqueta no acervo.';grid.after(note);}}}
+
+const articleHeader=document.querySelector('.article-header');
+if(articleHeader&&!document.querySelector('.article-share')){
+ const title=articleHeader.querySelector('h1')?.textContent?.trim()||document.title;
+ const canonical=document.querySelector('link[rel="canonical"]')?.href||location.href;
+ const encodedUrl=encodeURIComponent(canonical);
+ const encodedTitle=encodeURIComponent(title);
+ const share=document.createElement('section');
+ share.className='article-share';
+ share.setAttribute('aria-label','Compartilhe este artigo');
+ const heading=document.createElement('span');
+ heading.className='article-share__title';
+ heading.textContent='Compartilhe este artigo';
+ const links=document.createElement('div');
+ links.className='article-share__links';
+ const options=[
+  ['Facebook','https://www.facebook.com/sharer/sharer.php?u='+encodedUrl],
+  ['X','https://twitter.com/intent/tweet?text='+encodedTitle+'&url='+encodedUrl],
+  ['Threads','https://www.threads.net/intent/post?text='+encodedTitle+'%20'+encodedUrl],
+  ['Reddit','https://www.reddit.com/submit?url='+encodedUrl+'&title='+encodedTitle],
+  ['WhatsApp','https://api.whatsapp.com/send?text='+encodedTitle+'%20'+encodedUrl]
+ ];
+ options.forEach(([label,href])=>{
+  const link=document.createElement('a');
+  link.className='share-button';
+  link.href=href;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.textContent=label;
+  links.append(link);
+ });
+ if(typeof navigator.share==='function'){
+  const native=document.createElement('button');
+  native.className='share-button share-button--primary';
+  native.type='button';
+  native.textContent='Mais opções';
+  native.addEventListener('click',()=>navigator.share({title:title,text:title,url:canonical}).catch(()=>{}));
+  links.append(native);
+ }
+ const copy=document.createElement('button');
+ copy.className='share-button';
+ copy.type='button';
+ copy.textContent='Copiar link';
+ copy.addEventListener('click',async()=>{
+  try{
+   await navigator.clipboard.writeText(canonical);
+   copy.textContent='Link copiado!';
+  }catch(error){
+   window.prompt('Copie o endereço desta postagem:',canonical);
+  }
+ });
+ links.append(copy);
+ share.append(heading,links);
+ articleHeader.after(share);
+}
+const siteFooter=document.querySelector('.site-footer');
+const footerBottom=siteFooter?.querySelector('.footer-bottom');
+if(siteFooter&&footerBottom&&!siteFooter.querySelector('.footer-social')){
+ const social=document.createElement('div');
+ social.className='footer-social';
+ social.innerHTML='<div class="container footer-social__inner"><span class="footer-social__title">ACOMPANHE NAS REDES</span><nav class="footer-social__links" aria-label="Redes sociais do BC Entretenimento Otaku"><a href="https://www.facebook.com/bcentretenimentootaku" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://www.instagram.com/bc_entretenimentootaku/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.threads.com/@bc_entretenimentootaku" target="_blank" rel="noopener noreferrer">Threads</a><a href="https://x.com/bcpain1988" target="_blank" rel="noopener noreferrer">X</a><a href="https://www.reddit.com/user/bcotaku1988/" target="_blank" rel="noopener noreferrer">Reddit</a></nav></div>';
+ footerBottom.before(social);
+}
+
 })();

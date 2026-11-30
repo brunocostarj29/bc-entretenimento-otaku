@@ -354,6 +354,57 @@ def rebuild_archives(new_cards: list[BeautifulSoup]) -> None:
         path.write_text("<!doctype html>\n" + str(soup), encoding="utf-8")
 
 
+
+
+def featured_data_from_archive(archive: BeautifulSoup) -> dict | None:
+    """Read the newest article from the already date-sorted first archive page."""
+    card = archive.select_one(".archive-section .post-grid .post-card")
+    if card is None:
+        return None
+    image_link = card.select_one(".post-card__image")
+    image = image_link.select_one("img") if image_link else None
+    title_link = card.select_one(".post-card__body h3 a")
+    eyebrow = card.select_one(".post-card__body .eyebrow")
+    if not image_link or not title_link or not title_link.get("href"):
+        return None
+    title = title_link.get_text(" ", strip=True)
+    return {
+        "href": image_link["href"],
+        "image": image.get("src", "/assets/images/placeholder.svg") if image else "/assets/images/placeholder.svg",
+        "alt": image.get("alt", title) if image else title,
+        "date": eyebrow.get_text(" ", strip=True) if eyebrow else "",
+        "title": title,
+    }
+
+
+def update_home_feature() -> bool:
+    """Keep the homepage editorial feature aligned with the newest archive entry."""
+    archive_path = PUBLIC / "artigos/index.html"
+    home_path = PUBLIC / "index.html"
+    archive = BeautifulSoup(archive_path.read_text(encoding="utf-8"), "html.parser")
+    feature_data = featured_data_from_archive(archive)
+    if not feature_data:
+        return False
+
+    home = BeautifulSoup(home_path.read_text(encoding="utf-8"), "html.parser")
+    feature = home.select_one(".hero-feature")
+    if feature is None:
+        return False
+    feature["href"] = feature_data["href"]
+    image = feature.select_one("img")
+    if image:
+        image["src"] = feature_data["image"]
+        image["alt"] = feature_data["alt"]
+    small = feature.select_one(".hero-feature__text small")
+    if small:
+        small.string = feature_data["date"]
+    title = feature.select_one(".hero-feature__text strong")
+    if title:
+        title.string = feature_data["title"]
+    home_path.write_text("<!doctype html>\n" + str(home), encoding="utf-8")
+    return True
+
+
 def update_sitemap(slugs: list[str]) -> None:
     path = PUBLIC / "sitemap.xml"
     tree = ET.parse(path)
@@ -428,12 +479,14 @@ def import_new_posts() -> int:
         existing_slugs.add(post["slug"])
 
     if not new_posts:
+        update_home_feature()
         print("Nenhum artigo novo do WordPress para importar.")
         return 0
 
     (PUBLIC / "index.html").write_text("<!doctype html>\n" + str(home), encoding="utf-8")
     save_post_data(local_data)
     rebuild_archives(new_cards)
+    update_home_feature()
     update_sitemap([post["slug"] for post in new_posts])
     install_gtm_snippet()
     print(f"Artigos importados do WordPress: {len(new_posts)}")
