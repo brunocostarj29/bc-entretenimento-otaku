@@ -1,4 +1,5 @@
 import importlib.util
+import random
 import hashlib
 from io import BytesIO
 import tempfile
@@ -152,7 +153,7 @@ class ImageDownloadValidationTests(unittest.TestCase):
 
     @staticmethod
     def png_payload():
-        pixels = bytes((i * 73 + i // 7) % 256 for i in range(128 * 128 * 3))
+        pixels = random.Random(42).randbytes(128 * 128 * 3)
         image = Image.frombytes("RGB", (128, 128), pixels)
         buffer = BytesIO()
         image.save(buffer, format="PNG")
