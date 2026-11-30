@@ -383,12 +383,24 @@ def build_pagination(soup: BeautifulSoup, current: int, pages: int) -> None:
 
 
 def rebuild_archives(new_cards: list[BeautifulSoup]) -> None:
+    """Rebuild every archive page without truncating the existing catalog."""
     first = PUBLIC / "artigos/index.html"
-    page_two = PUBLIC / "artigos/pagina/2/index.html"
-    page_three = PUBLIC / "artigos/pagina/3/index.html"
+    if not first.exists():
+        raise FileNotFoundError(f"Arquivo-base do arquivo não encontrado: {first}")
+
+    archive_dir = PUBLIC / "artigos"
+    page_files = sorted(
+        (
+            path for path in archive_dir.glob("pagina/*/index.html")
+            if path.parent.name.isdigit()
+        ),
+        key=lambda path: int(path.parent.name),
+    )
     templates = [BeautifulSoup(first.read_text(encoding="utf-8"), "html.parser")]
-    for page in (page_two, page_three):
-        templates.append(BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser") if page.exists() else BeautifulSoup(first.read_text(encoding="utf-8"), "html.parser"))
+    templates.extend(
+        BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+        for path in page_files
+    )
 
     cards: list[BeautifulSoup] = []
     seen: set[str] = set()
@@ -399,12 +411,14 @@ def rebuild_archives(new_cards: list[BeautifulSoup]) -> None:
             if href and href not in seen:
                 seen.add(href)
                 cards.append(BeautifulSoup(str(card), "html.parser").article)
+
     replacements = {}
     for card in new_cards:
         anchor = card.select_one(".post-card__image")
         href = anchor.get("href") if anchor else None
         if href:
             replacements[href] = BeautifulSoup(str(card), "html.parser").article
+
     if replacements:
         cards = [
             replacements.get(
@@ -421,7 +435,8 @@ def rebuild_archives(new_cards: list[BeautifulSoup]) -> None:
     cards.sort(key=card_date, reverse=True)
     total_pages = max(1, math.ceil(len(cards) / CARDS_PER_PAGE))
     for page_num in range(1, total_pages + 1):
-        soup = templates[page_num - 1] if page_num <= len(templates) else BeautifulSoup(str(templates[-1]), "html.parser")
+        template_index = min(page_num - 1, len(templates) - 1)
+        soup = BeautifulSoup(str(templates[template_index]), "html.parser")
         eyebrow = soup.select_one(".archive-section .section-heading .eyebrow")
         if eyebrow:
             eyebrow.string = f"PÁGINA {page_num} DE {total_pages}"
@@ -435,9 +450,18 @@ def rebuild_archives(new_cards: list[BeautifulSoup]) -> None:
                 fragment = BeautifulSoup(str(card), "html.parser")
                 grid.append(fragment.article)
         build_pagination(soup, page_num, total_pages)
-        path = first if page_num == 1 else PUBLIC / f"artigos/pagina/{page_num}/index.html"
+        path = first if page_num == 1 else archive_dir / f"pagina/{page_num}/index.html"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("<!doctype html>\n" + str(soup), encoding="utf-8")
+        path.write_text("<!doctype html>\\n" + str(soup), encoding="utf-8")
+
+    # Remove only obsolete generated pagination pages; preserve page one.
+    for stale_page in page_files:
+        if int(stale_page.parent.name) > total_pages:
+            stale_page.unlink()
+            try:
+                stale_page.parent.rmdir()
+            except OSError:
+                pass
 
 
 def update_sitemap(slugs: list[str]) -> None:
