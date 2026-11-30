@@ -21,6 +21,15 @@ from bs4 import BeautifulSoup
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
 SITE_URL = "https://bcentretenimentootaku.com.br"
+GTM_ID = "GTM-MLBW5F4N"
+GTM_HEAD = f"""<script>
+(function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':
+new Date().getTime(),event:'gtm.js'}});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+}})(window,document,'script','dataLayer','{GTM_ID}');
+</script>"""
+GTM_BODY = f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={GTM_ID}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>'
 WP_API = os.environ.get(
     "WP_API_URL",
     "https://public-api.wordpress.com/wp/v2/sites/bcentretenimentootakubr.wordpress.com/posts",
@@ -377,7 +386,18 @@ def save_post_data(posts: list[dict]) -> None:
     path.write_text("window.BC_POSTS = " + json.dumps(posts, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
 
 
+def install_gtm_snippet() -> None:
+    """Keep the site's Google Tag Manager container on every static page."""
+    for path in PUBLIC.rglob("*.html"):
+        text = path.read_text(encoding="utf-8")
+        if GTM_ID not in text:
+            text = re.sub(r"</head\s*>", GTM_HEAD + "\n</head>", text, count=1, flags=re.IGNORECASE)
+            text = re.sub(r"(<body\b[^>]*>)", r"\1" + GTM_BODY, text, count=1, flags=re.IGNORECASE)
+            path.write_text(text, encoding="utf-8")
+
+
 def import_new_posts() -> int:
+    install_gtm_snippet()
     published_posts = fetch_posts()
     local_data = load_post_data()
     existing_slugs = {str(post.get("slug", "")) for post in local_data}
@@ -415,6 +435,7 @@ def import_new_posts() -> int:
     save_post_data(local_data)
     rebuild_archives(new_cards)
     update_sitemap([post["slug"] for post in new_posts])
+    install_gtm_snippet()
     print(f"Artigos importados do WordPress: {len(new_posts)}")
     return len(new_posts)
 
