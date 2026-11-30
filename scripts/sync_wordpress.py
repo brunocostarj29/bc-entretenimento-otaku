@@ -192,7 +192,7 @@ def normalize_content(content: str, slug: str) -> str:
     )
     soup = BeautifulSoup(content, "html.parser")
     for media in soup.select("img, source"):
-        for attribute in ("src", "data-src", "data-lazy-src"):
+        for attribute in ("src", "data-src", "data-lazy-src", "data-orig-file", "data-large-file", "data-medium-file"):
             if media.get(attribute):
                 media[attribute] = localize_image(str(media[attribute]), slug)
         for attribute in ("srcset", "data-srcset"):
