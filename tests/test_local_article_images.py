@@ -28,7 +28,7 @@ class LocalArticleImagesTests(unittest.TestCase):
                 self.assertTrue((ROOT / "public" / parsed.path.lstrip("/")).is_file(), f"Arquivo ausente: {value}")
 
             srcset = image.get("srcset", "")
-            for candidate in re.split(r",\\s*", srcset):
+            for candidate in re.split(r",\s*", srcset):
                 if not candidate.strip():
                     continue
                 value = candidate.strip().split()[0]
