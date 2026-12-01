@@ -498,14 +498,14 @@ def install_gtm_snippet() -> None:
         original = path.read_text(encoding="utf-8")
         text = original
         if GTM_ID not in text:
-            text = re.sub(r"</head\\s*>", GTM_HEAD + "\\n</head>", text, count=1, flags=re.IGNORECASE)
-            text = re.sub(r"(<body\\b[^>]*>)", r"\\1" + GTM_BODY, text, count=1, flags=re.IGNORECASE)
+            text = re.sub(r"</head\s*>", GTM_HEAD + "\n</head>", text, count=1, flags=re.IGNORECASE)
+            text = re.sub(r"(<body\b[^>]*>)", r"\1" + GTM_BODY, text, count=1, flags=re.IGNORECASE)
 
         # Load the approved third-party script once, immediately before </body>.
         if BAUVAL_SRC not in text:
             text = re.sub(
-                r"</body\\s*>",
-                BAUVAL_SCRIPT + "\\n</body>",
+                r"</body\s*>",
+                BAUVAL_SCRIPT + "\n</body>",
                 text,
                 count=1,
                 flags=re.IGNORECASE,
