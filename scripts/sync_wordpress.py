@@ -1,5 +1,5 @@
-
 #!/usr/bin/env python3
+
 """Import new public WordPress.com posts into the BC static site."""
 
 from __future__ import annotations
