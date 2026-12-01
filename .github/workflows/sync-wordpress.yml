@@ -1,14 +1,18 @@
+
 name: Sincronizar WordPress e publicar
 
 on:
   push:
     branches:
       - main
+
   pull_request:
     branches:
       - main
- schedule:
+
+  schedule:
     - cron: "*/30 * * * *"
+
   workflow_dispatch:
 
 permissions:
@@ -21,6 +25,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+
     steps:
       - name: Baixar arquivos do repositório
         uses: actions/checkout@v4
@@ -35,6 +40,7 @@ jobs:
 
       - name: Executar testes de proteção das imagens
         run: python -m unittest discover -s tests -v
+
       - name: Verificar sintaxe do JavaScript do site
         run: node --check public/assets/js/site.js
 
@@ -42,6 +48,7 @@ jobs:
     if: github.event_name != 'pull_request'
     needs: test
     runs-on: ubuntu-latest
+
     steps:
       - name: Baixar arquivos do repositório
         uses: actions/checkout@v4
@@ -65,7 +72,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add public scripts requirements.txt README.md
+
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -84,4 +93,5 @@ jobs:
             echo "Configure CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID nos segredos do GitHub para publicar."
             exit 0
           fi
+
           npx --yes wrangler@latest pages deploy public --project-name=bc-entretenimento-otaku
