@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "public"
 SITE_URL = "https://bcentretenimentootaku.com.br"
 GTM_ID = "GTM-MLBW5F4N"
+BAUVAL_SRC = "https://bauval.org/14/bf9d644ab6ff413515da293edf32b5ad"
+BAUVAL_SCRIPT = f'<script data-cfasync="false" src="{BAUVAL_SRC}"></script>'
 GTM_HEAD = f"""<script>
 (function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':
 new Date().getTime(),event:'gtm.js'}});var f=d.getElementsByTagName(s)[0],
@@ -496,8 +498,18 @@ def install_gtm_snippet() -> None:
         original = path.read_text(encoding="utf-8")
         text = original
         if GTM_ID not in text:
-            text = re.sub(r"</head\s*>", GTM_HEAD + "\n</head>", text, count=1, flags=re.IGNORECASE)
-            text = re.sub(r"(<body\b[^>]*>)", r"\1" + GTM_BODY, text, count=1, flags=re.IGNORECASE)
+            text = re.sub(r"</head\\s*>", GTM_HEAD + "\\n</head>", text, count=1, flags=re.IGNORECASE)
+            text = re.sub(r"(<body\\b[^>]*>)", r"\\1" + GTM_BODY, text, count=1, flags=re.IGNORECASE)
+
+        # Load the approved third-party script once, immediately before </body>.
+        if BAUVAL_SRC not in text:
+            text = re.sub(
+                r"</body\\s*>",
+                BAUVAL_SCRIPT + "\\n</body>",
+                text,
+                count=1,
+                flags=re.IGNORECASE,
+            )
 
         # Article pages are generated from an older article template. Keep
         # their shared assets versioned too, or browsers may reuse the
