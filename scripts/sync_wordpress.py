@@ -207,6 +207,14 @@ def make_post_data(post: dict, published: datetime) -> dict:
         if len(rendered_text(content)) > 240:
             excerpt += "…"
 
+    meta = post.get("meta", {})
+    seo_description = (
+        rendered_text(str(meta.get("advanced_seo_description", "")))
+        if isinstance(meta, dict)
+        else ""
+    )
+    description = seo_description or excerpt
+
     slug = re.sub(
         r"[^a-z0-9-]+",
         "-",
@@ -232,6 +240,7 @@ def make_post_data(post: dict, published: datetime) -> dict:
         "hero_local": image,
         "content": content,
         "excerpt": excerpt,
+        "description": description,
         "date_display": date_display(published),
         "read_minutes": reading_minutes(content),
     }
@@ -253,7 +262,7 @@ def article_html(post: dict, template: str) -> str:
     soup = BeautifulSoup(template, "html.parser")
 
     title = post["title"]
-    description = post["excerpt"]
+    description = post.get("description") or post["excerpt"]
     slug = post["slug"]
 
     url = f"{SITE_URL}/artigos/{slug}/"
@@ -625,6 +634,13 @@ def rebuild_archives(
 
     cards: list[BeautifulSoup] = []
     seen: set[str] = set()
+    refreshed_cards = {}
+
+    for card in new_cards:
+        anchor = card.select_one(".post-card__image")
+        href = anchor.get("href") if anchor else None
+        if href:
+            refreshed_cards[href] = card
 
     for template in templates:
         for card in template.select(
@@ -643,9 +659,10 @@ def rebuild_archives(
             if href and href not in seen:
                 seen.add(href)
 
+                replacement = refreshed_cards.get(href)
                 cards.append(
                     BeautifulSoup(
-                        str(card),
+                        str(replacement or card),
                         "html.parser",
                     ).article
                 )
@@ -1194,132 +1211,106 @@ def install_gtm_snippet() -> None:
 
 
 def import_new_posts() -> int:
-    # Remove o /14/ antigo e mantém o GTM.
+    """Synchronize every published WordPress post, including existing pages."""
+
     install_gtm_snippet()
 
     published_posts = fetch_posts()
     local_data = load_post_data()
-
-    existing_slugs = {
-        str(post.get("slug", ""))
-        for post in local_data
+    local_by_slug = {
+        str(item.get("slug", "")): item
+        for item in local_data
+        if item.get("slug")
     }
 
-    template_path = (
-        PUBLIC / "artigos/one-punch-man/index.html"
-    )
+    template_path = PUBLIC / "artigos/one-punch-man/index.html"
+    default_template = template_path.read_text(encoding="utf-8")
 
-    template = template_path.read_text(
-        encoding="utf-8"
-    )
+    home_path = PUBLIC / "index.html"
+    home = BeautifulSoup(home_path.read_text(encoding="utf-8"), "html.parser")
+    home_grid = home.select_one(".section--latest .post-grid") or home.select_one(".post-grid")
 
-    home = BeautifulSoup(
-        (PUBLIC / "index.html").read_text(
-            encoding="utf-8"
-        ),
-        "html.parser",
-    )
-
-    home_grid = home.select_one(".post-grid")
-
-    new_posts: list[dict] = []
-    new_cards: list[BeautifulSoup] = []
+    synchronized: list[dict] = []
+    refreshed_cards: list[BeautifulSoup] = []
+    changed = 0
 
     for raw_post in published_posts:
-        published = parse_date(
-            raw_post.get("date_gmt")
-            or raw_post.get("date")
-        )
-
-        if (
-            published is None
-            or published <= SYNC_AFTER
-        ):
+        if raw_post.get("status") not in (None, "publish"):
             continue
 
-        slug = str(
-            raw_post.get("slug", "")
-        )
-
-        if (
-            not slug
-            or slug in existing_slugs
-            or (
-                PUBLIC / f"artigos/{slug}/index.html"
-            ).exists()
-        ):
+        published = parse_date(raw_post.get("date_gmt") or raw_post.get("date"))
+        if published is None:
             continue
 
-        post = make_post_data(
-            raw_post,
-            published,
-        )
+        slug = str(raw_post.get("slug", "")).strip()
+        if not slug:
+            continue
 
-        page = (
-            PUBLIC
-            / f"artigos/{post['slug']}/index.html"
+        existing = local_by_slug.get(slug)
+        remote_modified = parse_date(
+            raw_post.get("modified_gmt") or raw_post.get("modified")
         )
+        local_modified = parse_date(existing.get("modified")) if existing else None
 
-        page.parent.mkdir(
-            parents=True,
-            exist_ok=True,
+        page = PUBLIC / f"artigos/{slug}/index.html"
+        if existing and remote_modified and local_modified and remote_modified <= local_modified and page.exists():
+            continue
+
+        post = make_post_data(raw_post, published)
+
+        # Preserve the already curated local hero image for existing articles.
+        # This avoids replacing custom site assets with WordPress CDN variants.
+        if existing and str(existing.get("hero_local", "")).startswith("/"):
+            post["hero_local"] = existing["hero_local"]
+
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page_template = (
+            page.read_text(encoding="utf-8")
+            if page.exists()
+            else default_template
         )
+        page.write_text(article_html(post, page_template), encoding="utf-8")
 
-        page.write_text(
-            article_html(post, template),
-            encoding="utf-8",
-        )
+        if existing:
+            existing.update(post)
+        else:
+            local_data.append(post)
+            local_by_slug[slug] = post
 
-        local_data.append(post)
-        new_posts.append(post)
+        synchronized.append(post)
+        changed += 1
 
         card = card_for(post, home)
-        new_cards.append(card)
+        refreshed_cards.append(card)
 
         if home_grid:
-            home_grid.insert(0, card)
+            href = f"/artigos/{slug}/"
+            old_card = home_grid.select_one(
+                f'.post-card a.post-card__image[href="{href}"]'
+            )
+            if old_card:
+                old_article = old_card.find_parent("article", class_="post-card")
+                if old_article:
+                    old_article.replace_with(card)
+            elif not existing:
+                home_grid.insert(0, card)
 
-        existing_slugs.add(post["slug"])
-
-    if not new_posts:
-        update_home_feature()
+    if changed:
+        home_path.write_text("<!doctype html>\n" + str(home), encoding="utf-8")
+        save_post_data(local_data)
+        rebuild_archives(refreshed_cards)
         update_article_navigation()
+        update_home_feature()
+        update_sitemap([post["slug"] for post in synchronized])
 
-        print(
-            "Nenhum artigo novo do WordPress para importar."
-        )
+        # Re-run after generating pages to ensure GTM and shared asset versions.
+        install_gtm_snippet()
 
-        return 0
+    else:
+        print("Nenhuma alteração nova no WordPress.")
 
-    (
-        PUBLIC / "index.html"
-    ).write_text(
-        "<!doctype html>\n" + str(home),
-        encoding="utf-8",
-    )
-
-    save_post_data(local_data)
-    rebuild_archives(new_cards)
-    update_article_navigation()
-    update_home_feature()
-
-    update_sitemap(
-        [
-            post["slug"]
-            for post in new_posts
-        ]
-    )
-
-    # Run again to ensure generated pages also have GTM
-    # and are free of the old /14/ script.
-    install_gtm_snippet()
-
-    print(
-        f"Artigos importados do WordPress: {len(new_posts)}"
-    )
-
-    return len(new_posts)
-
+    print(f"Artigos sincronizados ou atualizados: {changed}")
+    return changed
 
 if __name__ == "__main__":
     try:
