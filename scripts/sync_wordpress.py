@@ -299,6 +299,24 @@ def article_html(post: dict, template: str) -> str:
         hero_image["loading"] = "eager"
         hero_image["decoding"] = "async"
 
+    # Related-post cards must use the same original cover assets as their articles.
+    for card in soup.select("section.related .post-card"):
+        link = card.select_one("a.post-card__image[href]")
+        card_image = card.select_one("a.post-card__image img")
+        if not link or not card_image:
+            continue
+        match = re.search(r"/artigos/([^/]+)/?", str(link.get("href", "")))
+        if not match:
+            continue
+        related_slug = match.group(1)
+        related_asset = f"/assets/images/editorial/{related_slug}-1.svg"
+        if (PUBLIC / related_asset.lstrip("/")).is_file():
+            card_image["src"] = related_asset
+            card_image.attrs.pop("srcset", None)
+            card_image.attrs.pop("data-src", None)
+            card_image.attrs.pop("data-orig-file", None)
+            card_image.attrs.pop("data-large-file", None)
+
     if soup.title:
         soup.title.string = (
             f"{title} — BC Entretenimento Otaku"
