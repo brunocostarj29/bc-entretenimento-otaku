@@ -1345,6 +1345,21 @@ def import_new_posts() -> int:
             if current_hero and current_hero.get("src") != expected_hero:
                 needs_image_refresh = True
 
+            for stale_image in current_page.select(
+                ".article-content img, section.related img"
+            ):
+                if any(
+                    attribute in stale_image.attrs
+                    for attribute in (
+                        "srcset",
+                        "data-src",
+                        "data-orig-file",
+                        "data-large-file",
+                    )
+                ):
+                    needs_image_refresh = True
+                    break
+
             for related_card in current_page.select("section.related .post-card"):
                 related_link = related_card.select_one("a.post-card__image[href]")
                 related_image = related_card.select_one("a.post-card__image img")
