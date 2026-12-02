@@ -237,7 +237,11 @@ def make_post_data(post: dict, published: datetime) -> dict:
     tags = wp_terms(post)
     # Every article uses an original, locally hosted editorial illustration.
     # This avoids depending on unverified third-party or legacy WordPress media.
-    image = f"/assets/images/editorial/{slug}-1.svg"
+    image = (
+        "/assets/images/mkr-capa.svg"
+        if slug == "magic-knight-rayearth"
+        else f"/assets/images/editorial/{slug}-1.svg"
+    )
 
     return {
         "slug": slug,
@@ -309,7 +313,11 @@ def article_html(post: dict, template: str) -> str:
         if not match:
             continue
         related_slug = match.group(1)
-        related_asset = f"/assets/images/editorial/{related_slug}-1.svg"
+        related_asset = (
+            "/assets/images/mkr-capa.svg"
+            if related_slug == "magic-knight-rayearth"
+            else f"/assets/images/editorial/{related_slug}-1.svg"
+        )
         if (PUBLIC / related_asset.lstrip("/")).is_file():
             card_image["src"] = related_asset
             card_image.attrs.pop("srcset", None)
@@ -1310,7 +1318,52 @@ def import_new_posts() -> int:
         local_modified = parse_date(existing.get("modified")) if existing else None
 
         page = PUBLIC / f"artigos/{slug}/index.html"
-        if existing and remote_modified and local_modified and remote_modified <= local_modified and page.exists():
+
+        # Rebuild once when legacy related-card thumbnails remain in the page.
+        needs_image_refresh = False
+        if page.exists():
+            current_page = BeautifulSoup(
+                page.read_text(encoding="utf-8"),
+                "html.parser",
+            )
+            current_hero = current_page.select_one(".article-hero img")
+            expected_hero = (
+                "/assets/images/mkr-capa.svg"
+                if slug == "magic-knight-rayearth"
+                else f"/assets/images/editorial/{slug}-1.svg"
+            )
+            if current_hero and current_hero.get("src") != expected_hero:
+                needs_image_refresh = True
+
+            for related_card in current_page.select("section.related .post-card"):
+                related_link = related_card.select_one("a.post-card__image[href]")
+                related_image = related_card.select_one("a.post-card__image img")
+                if not related_link or not related_image:
+                    continue
+                related_match = re.search(
+                    r"/artigos/([^/]+)/?",
+                    str(related_link.get("href", "")),
+                )
+                if not related_match:
+                    continue
+                related_slug = related_match.group(1)
+                expected_related = (
+                    "/assets/images/mkr-capa.svg"
+                    if related_slug == "magic-knight-rayearth"
+                    else f"/assets/images/editorial/{related_slug}-1.svg"
+                )
+                if related_image.get("src") != expected_related:
+                    needs_image_refresh = True
+                    break
+
+        if (
+            existing
+            and remote_modified
+            and local_modified
+            and remote_modified <= local_modified
+            and page.exists()
+            and not needs_image_refresh
+        ):
             continue
 
         post = make_post_data(raw_post, published)
