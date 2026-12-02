@@ -287,6 +287,17 @@ def article_html(post: dict, template: str) -> str:
         else f"{SITE_URL}{image}"
     )
 
+    hero_image = soup.select_one(".article-hero img")
+    if hero_image:
+        hero_image["src"] = image
+        hero_image.attrs.pop("srcset", None)
+        hero_image.attrs.pop("data-src", None)
+        hero_image.attrs.pop("data-orig-file", None)
+        hero_image.attrs.pop("data-large-file", None)
+        hero_image["alt"] = title
+        hero_image["loading"] = "eager"
+        hero_image["decoding"] = "async"
+
     if soup.title:
         soup.title.string = (
             f"{title} — BC Entretenimento Otaku"
