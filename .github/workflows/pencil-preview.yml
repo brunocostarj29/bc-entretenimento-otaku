@@ -56,7 +56,7 @@ jobs:
             --zip "input/Nova.pasta.zip" \
             --work work \
             --output preview \
-            --max-images "${{ inputs.max_images }}" \\
+            --max-images "${{ inputs.max_images }}" \
             --start-index "${{ inputs.start_index }}"
 
       - name: Publicar prévia como artefato para revisão
