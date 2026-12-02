@@ -1296,11 +1296,6 @@ def import_new_posts() -> int:
 
         post = make_post_data(raw_post, published)
 
-        # Preserve the already curated local hero image for existing articles.
-        # This avoids replacing custom site assets with WordPress CDN variants.
-        if existing and str(existing.get("hero_local", "")).startswith("/"):
-            post["hero_local"] = existing["hero_local"]
-
         page.parent.mkdir(parents=True, exist_ok=True)
         page_template = (
             page.read_text(encoding="utf-8")
