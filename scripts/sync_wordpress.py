@@ -1166,6 +1166,14 @@ def install_gtm_snippet() -> None:
 
         text = original
 
+        # Normalize every static HTML page to exactly one HTML5 DOCTYPE.
+        text = re.sub(
+            r"(?i)<!doctype\\s+html\\s*>",
+            "",
+            text,
+        ).lstrip()
+        text = "<!doctype html>\\n" + text
+
         # Remove somente o script antigo /14/.
         # Não remove o banner /22/ nem o Smartlink.
         old_ad_pattern = (
