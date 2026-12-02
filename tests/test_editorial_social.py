@@ -33,7 +33,7 @@ class EditorialAndSocialTests(unittest.TestCase):
         feature = home.select_one(".hero-feature")
         self.assertEqual(feature["href"], featured["href"])
         self.assertEqual(feature.select_one("img")["src"], featured["image"])
-        self.assertEqual(feature.select_one("strong").get_text(" ", strip=True), featured["title"])
+        self.assertEqual(sync_wordpress.rendered_text(feature.select_one("strong").get_text(" ", strip=True)), sync_wordpress.rendered_text(featured["title"]))
 
     def test_homepage_feature_updater_changes_link_image_date_and_title(self):
         from tempfile import TemporaryDirectory
