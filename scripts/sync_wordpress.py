@@ -261,7 +261,7 @@ def set_meta(
 def article_html(post: dict, template: str) -> str:
     # Templates may already contain legacy duplicate DOCTYPE declarations.
     # Remove every declaration before parsing; the function adds exactly one below.
-    template = re.sub(r"(?i)<!doctype\\s+html\\s*>", "", template)
+    template = re.sub(r"(?i)<!doctype\s+html\s*>", "", template)
     soup = BeautifulSoup(template, "html.parser")
 
     title = post["title"]
