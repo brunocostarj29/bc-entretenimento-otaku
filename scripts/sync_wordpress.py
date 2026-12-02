@@ -303,6 +303,16 @@ def article_html(post: dict, template: str) -> str:
         hero_image["loading"] = "eager"
         hero_image["decoding"] = "async"
 
+    # Remove legacy WordPress CDN fallbacks from every in-article image.
+    for article_image in soup.select(".article-content img, section.related img"):
+        for attribute in (
+            "srcset",
+            "data-src",
+            "data-orig-file",
+            "data-large-file",
+        ):
+            article_image.attrs.pop(attribute, None)
+
     # Related-post cards must use the same original cover assets as their articles.
     for card in soup.select("section.related .post-card"):
         link = card.select_one("a.post-card__image[href]")
