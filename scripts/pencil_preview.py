@@ -71,23 +71,27 @@ def make_pencil_versions(image: np.ndarray, seed: int) -> tuple[np.ndarray, np.n
     gray_soft = cv2.cvtColor(softened, cv2.COLOR_BGR2GRAY)
     broad_tone = cv2.GaussianBlur(gray_soft, (0, 0), 2.2)
     graphite_tone = cv2.addWeighted(sketch_gray, 0.78, broad_tone, 0.22, 0)
-    shade = np.clip((255.0 - graphite_tone.astype(np.float32)) * 0.66, 0, 118)
+    # Restore midtone depth without crushing the darkest pencil marks.
+    tone = graphite_tone.astype(np.float32)
+    tone = np.clip((tone - 128.0) * 1.12 + 128.0, 0, 255)
+    shade = np.clip((255.0 - tone) * 0.76, 0, 142)
     mono = np.clip(texture.astype(np.float32) - shade[:, :, None], 0, 255)
-    mono = cv2.GaussianBlur(mono, (3, 3), 0.35).astype(np.uint8)
+    mono = cv2.GaussianBlur(mono, (3, 3), 0.28).astype(np.uint8)
 
     # Color: restrained pastel underpainting, blended with the pencil renderer.
     hsv = cv2.cvtColor(softened, cv2.COLOR_BGR2HSV).astype(np.float32)
-    hsv[:, :, 1] *= 0.30
-    hsv[:, :, 2] = np.clip(hsv[:, :, 2] * 0.88 + 28, 0, 255)
+    hsv[:, :, 1] *= 0.38
+    hsv[:, :, 2] = np.clip(hsv[:, :, 2] * 0.94 + 16, 0, 255)
     pastel = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
     pastel = cv2.addWeighted(pastel, 0.82, texture, 0.18, 0)
 
     # Lift the sketch slightly before blending so shadow areas retain detail.
     sketch_lifted = np.clip(
-        sketch_color.astype(np.float32) * 0.88 + 25, 0, 255
+        sketch_color.astype(np.float32) * 0.93 + 18, 0, 255
     ).astype(np.uint8)
-    color = cv2.addWeighted(sketch_lifted, 0.62, pastel, 0.38, 0)
-    color = cv2.addWeighted(color, 0.985, texture, 0.015, 0)
+    # Give the pastel underpainting equal influence so colors remain readable.
+    color = cv2.addWeighted(sketch_lifted, 0.52, pastel, 0.48, 0)
+    color = cv2.addWeighted(color, 0.99, texture, 0.01, 0)
     return mono, color
 
 
@@ -157,9 +161,9 @@ def main() -> int:
     (args.output / "inventario.json").write_text(
         json.dumps(inventory, ensure_ascii=False, indent=2), encoding="utf-8")
     (args.output / "manifesto-preview.json").write_text(json.dumps({
-        "aviso": "Prévia v3 experimental; os originais não foram alterados.",
-        "estilo": "traços de grafite com abstração suave, papel quente e cor pastel",
-        "metodo": "OpenCV pencilSketch com suavização bilateral e mistura pastel",
+        "aviso": "Prévia v4 experimental; os originais não foram alterados.",
+        "estilo": "traços de grafite com meios-tons mais definidos, papel quente e cor pastel equilibrada",
+        "metodo": "OpenCV pencilSketch com contraste tonal refinado, suavização bilateral e mistura pastel equilibrada",
         "total_encontrado": len(files), "total_valido": len(valid),
         "total_processado": len(generated), "imagens": generated,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -167,7 +171,7 @@ def main() -> int:
     print(f"Imagens encontradas: {len(files)}")
     print(f"Imagens válidas: {len(valid)}")
     print(f"Imagens processadas nesta amostra: {len(generated)}")
-    print(f"Prévia v3 criada em: {args.output}")
+    print(f"Prévia v4 criada em: {args.output}")
     return 0
 
 
