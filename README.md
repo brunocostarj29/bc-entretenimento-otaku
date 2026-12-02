@@ -1,13 +1,16 @@
 # BC Entretenimento Otaku
 
-Site estático publicado no Cloudflare Pages. A rotina em `scripts/sync_wordpress.py` consulta as postagens públicas do WordPress.com e importa novos artigos para o site.
+Site estático publicado no Cloudflare Pages. A rotina em `scripts/sync_wordpress.py` consulta os artigos públicos do WordPress.com e mantém as páginas estáticas atualizadas.
 
 ## Como funciona
 
 - A rotina verifica o WordPress a cada 30 minutos e também pode ser executada manualmente em **Ações** no GitHub.
-- Cada novo artigo recebe uma página no estilo do site, aparece na página inicial e no arquivo de artigos, entra na busca e é incluído no sitemap.
-- O fluxo registra as páginas importadas no repositório e publica a nova versão no Cloudflare Pages.
-- A importação automática considera artigos publicados depois de 29/11/2026, para não importar o acervo histórico inteiro de uma vez.
+- Artigos novos publicados são criados no site estático.
+- Artigos existentes são atualizados quando a data de modificação no WordPress é mais recente que a versão sincronizada.
+- Títulos, conteúdo, resumos, descrição SEO personalizada (quando disponível), data de atualização, cartões de artigos, página inicial e sitemap são sincronizados.
+- O script preserva a imagem de capa local já cadastrada para artigos existentes, evitando substituir imagens personalizadas durante a sincronização textual.
+- O fluxo registra as alterações no repositório e publica a nova versão no Cloudflare Pages quando os segredos de publicação estão configurados.
+- A sincronização não apaga páginas estáticas quando um artigo deixa de estar publicado no WordPress. Remoções e mudanças de slug exigem tratamento manual para proteger URLs existentes.
 
 ## Configuração necessária no GitHub
 
@@ -16,10 +19,10 @@ Em **Configurações → Segredos e variáveis → Ações**, adicione estes seg
 - `CLOUDFLARE_ACCOUNT_ID`: identificador da conta Cloudflare.
 - `CLOUDFLARE_API_TOKEN`: token de API com permissão para publicar no Cloudflare Pages.
 
-Depois, em **Ações**, execute uma vez o fluxo **Sincronizar WordPress e publicar**. A partir daí, novas postagens publicadas no WordPress serão verificadas a cada 30 minutos.
+A partir daí, as verificações automáticas ocorrem a cada 30 minutos. Também é possível abrir **Ações → Sincronizar WordPress e publicar → Executar fluxo de trabalho** para executar manualmente.
 
 O token fica guardado como segredo do GitHub. Não o adicione aos arquivos do repositório nem compartilhe em conversas.
 
 O nome do projeto Pages configurado no fluxo é `bc-entretenimento-otaku`. Se o nome no painel Cloudflare for diferente, atualize o argumento `--project-name` em `.github/workflows/sync-wordpress.yml`.
 
-O acesso de leitura à API pública do WordPress não exige senha. O endereço padrão usa a API pública do WordPress.com pelo subdomínio oficial `bcentretenimentootakubr.wordpress.com`, conforme o tipo de site; ele fica em `WP_API_URL` dentro de `scripts/sync_wordpress.py`.
+O acesso de leitura à API pública do WordPress não exige senha. O endereço padrão usa a API pública do WordPress.com pelo subdomínio oficial `bcentretenimentootakubr.wordpress.com`, conforme definido em `WP_API_URL` dentro de `scripts/sync_wordpress.py`.
