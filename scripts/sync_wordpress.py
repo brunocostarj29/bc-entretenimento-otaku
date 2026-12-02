@@ -459,6 +459,16 @@ def article_html(post: dict, template: str) -> str:
                 link.string = term
                 tags_block.append(link)
 
+    # The WordPress body is inserted above, so strip legacy CDN fallbacks after insertion.
+    for article_image in soup.select(".article-content img, section.related img"):
+        for attribute in (
+            "srcset",
+            "data-src",
+            "data-orig-file",
+            "data-large-file",
+        ):
+            article_image.attrs.pop(attribute, None)
+
     data = {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
