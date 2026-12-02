@@ -259,6 +259,9 @@ def set_meta(
 
 
 def article_html(post: dict, template: str) -> str:
+    # Templates may already contain legacy duplicate DOCTYPE declarations.
+    # Remove every declaration before parsing; the function adds exactly one below.
+    template = re.sub(r"(?i)<!doctype\\s+html\\s*>", "", template)
     soup = BeautifulSoup(template, "html.parser")
 
     title = post["title"]
@@ -304,6 +307,13 @@ def article_html(post: dict, template: str) -> str:
     set_meta(
         soup,
         'meta[property="og:image"]',
+        "content",
+        image_url,
+    )
+
+    set_meta(
+        soup,
+        'meta[name="twitter:image"]',
         "content",
         image_url,
     )
