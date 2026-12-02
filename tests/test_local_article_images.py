@@ -65,7 +65,7 @@ class LocalArticleImagesTests(unittest.TestCase):
                         f"{page}: arquivo de imagem ausente: {value}",
                     )
 
-                for candidate in re.split(r",\\s*", image.get("srcset", "")):
+                for candidate in re.split(r",\s*", image.get("srcset", "")):
                     if not candidate.strip():
                         continue
                     value = candidate.strip().split()[0]
