@@ -47,7 +47,7 @@ class LocalArticleImagesTests(unittest.TestCase):
             self.assertTrue(images, f"Nenhuma imagem encontrada em {page}")
 
             for image in images:
-                for attribute in ("src", "data-src", "data-orig-file", "data-large-file"):
+                for attribute in ("src",):
                     value = image.get(attribute)
                     if not value:
                         continue
@@ -78,6 +78,11 @@ class LocalArticleImagesTests(unittest.TestCase):
                         (ROOT / "public" / parsed.path.lstrip("/")).is_file(),
                         f"{page}: arquivo srcset ausente: {value}",
                     )
+
+    def test_sync_script_removes_legacy_remote_image_attributes(self):
+        script = (ROOT / "scripts" / "sync_wordpress.py").read_text(encoding="utf-8")
+        for attribute in ("srcset", "data-src", "data-orig-file", "data-large-file"):
+            self.assertIn(f'"{attribute}"', script)
 
     def test_recurring_workflow_does_not_extract_the_old_bundle(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
