@@ -186,6 +186,7 @@ def normalize_content(content: str) -> str:
     )
 
     # Keep this site's own static assets as root-relative paths.
+    # Article illustrations are maintained as original SVGs in the repository.
     content = re.sub(
         r"https://bcentretenimentootaku\.com\.br(?=/assets/)",
         "",
