@@ -1199,10 +1199,17 @@ def load_post_data() -> list[dict]:
 def save_post_data(posts: list[dict]) -> None:
     path = PUBLIC / "assets/js/posts-data.js"
 
+    # O índice público contém somente metadados. O conteúdo integral
+    # continua sendo gravado nas páginas individuais em /artigos/<slug>/.
+    metadata = [
+        {key: value for key, value in post.items() if key != "content"}
+        for post in posts
+    ]
+
     path.write_text(
         "window.BC_POSTS = "
         + json.dumps(
-            posts,
+            metadata,
             ensure_ascii=False,
             separators=(",", ":"),
         )
