@@ -234,7 +234,9 @@ def make_post_data(post: dict, published: datetime) -> dict:
         )
 
     tags = wp_terms(post)
-    image = wp_image(post)
+    # Every article uses an original, locally hosted editorial illustration.
+    # This avoids depending on unverified third-party or legacy WordPress media.
+    image = f"/assets/images/editorial/{slug}-1.svg"
 
     return {
         "slug": slug,
