@@ -44,52 +44,50 @@ def digest(path: Path) -> str:
 def paper_texture(height: int, width: int, seed: int) -> np.ndarray:
     """Very subtle warm paper grain; deterministic per source image."""
     rng = np.random.default_rng(seed)
-    noise = rng.normal(0, 1.25, (height, width)).astype(np.float32)
+    noise = rng.normal(0, 0.85, (height, width)).astype(np.float32)
     noise = cv2.GaussianBlur(noise, (3, 3), 0.6)
     base = np.empty((height, width, 3), dtype=np.float32)
-    base[:] = (247, 245, 238)  # BGR: warm, nearly white paper
+    base[:] = (249, 247, 241)  # BGR: warm, nearly white paper
     base += noise[:, :, None]
     return np.clip(base, 0, 255).astype(np.uint8)
 
 
 def make_pencil_versions(image: np.ndarray, seed: int) -> tuple[np.ndarray, np.ndarray]:
-    """Create softer graphite lines and a restrained pastel-pencil color version."""
+    """Use edge-preserving abstraction and pencilSketch for a more drawn result."""
     height, width = image.shape[:2]
     texture = paper_texture(height, width, seed)
 
-    # Smooth photographic noise before extracting tonal structure.
-    softened = cv2.bilateralFilter(image, d=7, sigmaColor=38, sigmaSpace=5)
-    gray = cv2.cvtColor(softened, cv2.COLOR_BGR2GRAY)
+    # Flatten photographic detail while preserving larger shapes and silhouettes.
+    softened = cv2.bilateralFilter(image, d=9, sigmaColor=52, sigmaSpace=7)
+    softened = cv2.bilateralFilter(softened, d=7, sigmaColor=42, sigmaSpace=5)
 
-    # Classic graphite dodge: less aggressive than OpenCV's pencilSketch output.
-    inverted = 255 - gray
-    blur = cv2.GaussianBlur(inverted, (0, 0), sigmaX=15, sigmaY=15)
-    dodge = cv2.divide(gray, 255 - blur, scale=255)
-    dodge = cv2.normalize(dodge, None, 8, 255, cv2.NORM_MINMAX)
+    # OpenCV's pencil renderer supplies actual stroke-like tonal structure.
+    # Conservative parameters avoid the harsh black edges seen in the first tests.
+    sketch_gray, sketch_color = cv2.pencilSketch(
+        softened, sigma_s=60, sigma_r=0.08, shade_factor=0.035
+    )
 
-    # Fine contours are added gently, avoiding the harsh, broken outlines
-    # produced by a high-contrast edge filter.
-    edges = cv2.Canny(gray, 55, 125)
-    edges = cv2.GaussianBlur(edges, (3, 3), 0.7)
-    graphite = np.clip(dodge.astype(np.float32) - edges.astype(np.float32) * 0.20, 0, 255)
-    graphite = cv2.GaussianBlur(graphite, (3, 3), 0.45)
+    # Monochrome: convert sketch values into graphite shading on warm paper.
+    gray_soft = cv2.cvtColor(softened, cv2.COLOR_BGR2GRAY)
+    broad_tone = cv2.GaussianBlur(gray_soft, (0, 0), 2.2)
+    graphite_tone = cv2.addWeighted(sketch_gray, 0.78, broad_tone, 0.22, 0)
+    shade = np.clip((255.0 - graphite_tone.astype(np.float32)) * 0.66, 0, 118)
+    mono = np.clip(texture.astype(np.float32) - shade[:, :, None], 0, 255)
+    mono = cv2.GaussianBlur(mono, (3, 3), 0.35).astype(np.uint8)
 
-    # Monochrome graphite on warm paper, with restrained tonal shading.
-    shade = np.clip((255.0 - graphite) * 0.72, 0, 105)
-    mono = texture.astype(np.float32) - shade[:, :, None]
-    mono = np.clip(mono, 0, 255).astype(np.uint8)
-
-    # Soft pastel underpainting, then graphite lines multiplied over it.
+    # Color: restrained pastel underpainting, blended with the pencil renderer.
     hsv = cv2.cvtColor(softened, cv2.COLOR_BGR2HSV).astype(np.float32)
-    hsv[:, :, 1] *= 0.38
-    hsv[:, :, 2] = np.clip(hsv[:, :, 2] * 0.82 + 38, 0, 255)
+    hsv[:, :, 1] *= 0.30
+    hsv[:, :, 2] = np.clip(hsv[:, :, 2] * 0.88 + 28, 0, 255)
     pastel = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
-    pastel = cv2.addWeighted(pastel, 0.78, texture, 0.22, 0)
-    line_factor = np.clip(graphite / 255.0, 0.48, 1.0)[:, :, None]
-    color = np.clip(pastel.astype(np.float32) * line_factor, 0, 255).astype(np.uint8)
+    pastel = cv2.addWeighted(pastel, 0.82, texture, 0.18, 0)
 
-    # Reintroduce a trace of the paper grain without visible digital speckling.
-    color = cv2.addWeighted(color, 0.97, texture, 0.03, 0)
+    # Lift the sketch slightly before blending so shadow areas retain detail.
+    sketch_lifted = np.clip(
+        sketch_color.astype(np.float32) * 0.88 + 25, 0, 255
+    ).astype(np.uint8)
+    color = cv2.addWeighted(sketch_lifted, 0.62, pastel, 0.38, 0)
+    color = cv2.addWeighted(color, 0.985, texture, 0.015, 0)
     return mono, color
 
 
@@ -159,8 +157,9 @@ def main() -> int:
     (args.output / "inventario.json").write_text(
         json.dumps(inventory, ensure_ascii=False, indent=2), encoding="utf-8")
     (args.output / "manifesto-preview.json").write_text(json.dumps({
-        "aviso": "Prévia v2 experimental; os originais não foram alterados.",
-        "estilo": "grafite suave, papel quente e cor pastel discreta",
+        "aviso": "Prévia v3 experimental; os originais não foram alterados.",
+        "estilo": "traços de grafite com abstração suave, papel quente e cor pastel",
+        "metodo": "OpenCV pencilSketch com suavização bilateral e mistura pastel",
         "total_encontrado": len(files), "total_valido": len(valid),
         "total_processado": len(generated), "imagens": generated,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -168,7 +167,7 @@ def main() -> int:
     print(f"Imagens encontradas: {len(files)}")
     print(f"Imagens válidas: {len(valid)}")
     print(f"Imagens processadas nesta amostra: {len(generated)}")
-    print(f"Prévia v2 criada em: {args.output}")
+    print(f"Prévia v3 criada em: {args.output}")
     return 0
 
 
