@@ -174,7 +174,7 @@ def wp_image(post: dict) -> str:
 
 def normalize_content(content: str) -> str:
     content = re.sub(
-        r"<!--\\s*/?wp:.*?-->",
+        r"<!--\s*/?wp:.*?-->",
         "",
         content or "",
         flags=re.DOTALL,
@@ -187,7 +187,7 @@ def normalize_content(content: str) -> str:
 
     # Keep this site's own static assets as root-relative paths.
     content = re.sub(
-        r"https://bcentretenimentootaku\\.com\\.br(?=/assets/)",
+        r"https://bcentretenimentootaku\.com\.br(?=/assets/)",
         "",
         content,
     )
@@ -251,7 +251,7 @@ def normalize_content(content: str) -> str:
             continue
 
         if host in {"bcentretenimentootaku.com.br", "www.bcentretenimentootaku.com.br"}:
-            match = re.match(r"^/2026/\\d{2}/\\d{2}/([^/]+)/?$", parsed.path)
+            match = re.match(r"^/2026/\d{2}/\d{2}/([^/]+)/?$", parsed.path)
             if match:
                 target = legacy_slugs.get(match.group(1))
                 if target:

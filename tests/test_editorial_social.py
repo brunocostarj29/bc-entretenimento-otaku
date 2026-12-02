@@ -87,6 +87,21 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertIn("www.reddit.com/submit", js)
 
 
+    def test_normalize_content_cleans_untrusted_and_legacy_links(self):
+        source = (
+            '<p><a href="https://example.fandom.com/wiki/Personagem">'
+            '<strong>Personagem</strong></a> e '
+            '<a href="https://bcentretenimentootaku.com.br/2026/08/18/'
+            'blue-lock-conheca-o-anime-de-futebol-que-conquistou-fas/">Blue Lock</a>'
+            '</p><p></p>'
+        )
+        cleaned = sync_wordpress.normalize_content(source)
+        self.assertNotIn("fandom.com", cleaned)
+        self.assertIn("<strong>Personagem</strong>", cleaned)
+        self.assertIn('href="/artigos/blue-lock-anime/"', cleaned)
+        self.assertNotIn("<p></p>", cleaned)
+
+
     def test_sync_refreshes_shared_asset_versions_on_all_html_pages(self):
         from tempfile import TemporaryDirectory
 
