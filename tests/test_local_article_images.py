@@ -37,6 +37,48 @@ class LocalArticleImagesTests(unittest.TestCase):
                 self.assertTrue(parsed.path.startswith("/assets/images/"), f"srcset inesperado: {value}")
                 self.assertTrue((ROOT / "public" / parsed.path.lstrip("/")).is_file(), f"Arquivo srcset ausente: {value}")
 
+    def test_all_article_pages_use_existing_local_image_assets(self):
+        pages = sorted((ROOT / "public" / "artigos").glob("*/index.html"))
+        self.assertEqual(len(pages), 25, "A auditoria deve cobrir os 25 artigos publicados.")
+
+        for page in pages:
+            soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+            images = soup.select(".article-hero img, .article-content img, section.related img")
+            self.assertTrue(images, f"Nenhuma imagem encontrada em {page}")
+
+            for image in images:
+                for attribute in ("src", "data-src", "data-orig-file", "data-large-file"):
+                    value = image.get(attribute)
+                    if not value:
+                        continue
+                    parsed = urlsplit(value)
+                    self.assertFalse(
+                        parsed.scheme or parsed.netloc,
+                        f"{page}: {attribute} ainda é remoto: {value}",
+                    )
+                    self.assertTrue(
+                        parsed.path.startswith("/assets/images/"),
+                        f"{page}: caminho inesperado: {value}",
+                    )
+                    self.assertTrue(
+                        (ROOT / "public" / parsed.path.lstrip("/")).is_file(),
+                        f"{page}: arquivo de imagem ausente: {value}",
+                    )
+
+                for candidate in re.split(r",\\s*", image.get("srcset", "")):
+                    if not candidate.strip():
+                        continue
+                    value = candidate.strip().split()[0]
+                    parsed = urlsplit(value)
+                    self.assertFalse(
+                        parsed.scheme or parsed.netloc,
+                        f"{page}: srcset ainda é remoto: {value}",
+                    )
+                    self.assertTrue(
+                        (ROOT / "public" / parsed.path.lstrip("/")).is_file(),
+                        f"{page}: arquivo srcset ausente: {value}",
+                    )
+
     def test_recurring_workflow_does_not_extract_the_old_bundle(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertNotIn("unzip -o -q setup-bundle.zip", workflow)
