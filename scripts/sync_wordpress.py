@@ -93,7 +93,7 @@ def fetch_posts() -> list[dict]:
 def rendered_text(value: str) -> str:
     return BeautifulSoup(
         value or "", "html.parser"
-    ).get_text(" ", strip=True).replace("\\xa0", " ")
+    ).get_text(" ", strip=True).replace("\u00a0", " ")
 
 
 def parse_date(value: str | None) -> datetime | None:
