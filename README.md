@@ -2,6 +2,10 @@
 
 Site estático publicado no Cloudflare Pages. A rotina em `scripts/sync_wordpress.py` consulta os artigos públicos do WordPress.com e mantém as páginas estáticas atualizadas.
 
+## Guia editorial
+
+O prompt reutilizável para pesquisar, redigir, revisar e preparar novos artigos sobre animes está em [`docs/prompt-artigos-anime.md`](docs/prompt-artigos-anime.md). Ele inclui a identidade visual aprovada de rascunho de mangá desenhado à mão e orientações de SEO, fontes e direitos de uso das imagens.
+
 ## Como funciona
 
 - A rotina verifica o WordPress a cada 30 minutos e também pode ser executada manualmente em **Ações** no GitHub.
