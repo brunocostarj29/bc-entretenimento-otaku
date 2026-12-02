@@ -185,6 +185,13 @@ def normalize_content(content: str) -> str:
         SITE_URL,
     )
 
+    # Keep this site's own static assets as root-relative paths.
+    content = re.sub(
+        r"https://bcentretenimentootaku\\.com\\.br(?=/assets/)",
+        "",
+        content,
+    )
+
     return content.strip()
 
 
