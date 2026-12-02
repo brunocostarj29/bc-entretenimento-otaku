@@ -174,7 +174,7 @@ def wp_image(post: dict) -> str:
 
 def normalize_content(content: str) -> str:
     content = re.sub(
-        r"<!--\s*/?wp:.*?-->",
+        r"<!--\\s*/?wp:.*?-->",
         "",
         content or "",
         flags=re.DOTALL,
@@ -186,14 +186,83 @@ def normalize_content(content: str) -> str:
     )
 
     # Keep this site's own static assets as root-relative paths.
-    # Article illustrations are maintained as original SVGs in the repository.
     content = re.sub(
-        r"https://bcentretenimentootaku\.com\.br(?=/assets/)",
+        r"https://bcentretenimentootaku\\.com\\.br(?=/assets/)",
         "",
         content,
     )
 
-    return content.strip()
+    # Redirect legacy dated WordPress article links to the current archive paths.
+    legacy_slugs = {
+        "jojos-bizarre-adventure-stardust-crusaders-o-arco-que-transformou-a-franquia-em-um-fenomeno-mundial": "jojos-stardust-crusaders",
+        "jojos-stardust-crusaders": "jojos-stardust-crusaders",
+        "yomi-no-tsugai": "yomi-no-tsugai",
+        "yomi-no-tsugai-a-fantasia-de-hiromu-arakawa-em-anime": "yomi-no-tsugai",
+        "bastard-ankoku-no-hakaishin-conheca-o-anime-que-une-magia-acao-e-heavy-metal": "bastard-ankoku-no-hakaishin",
+        "bastard-ankoku-no-hakaishin": "bastard-ankoku-no-hakaishin",
+        "bungo-stray-dogs-quando-literatura-e-acao-se-encontram-em-um-dos-animes-mais-criativos-da-atualidade": "bungo-stray-dogs",
+        "bungo-stray-dogs": "bungo-stray-dogs",
+        "mato-seihei-no-slave-enredo-personagens-e-tudo-sobre-o-anime": "mato-seihei-no-slave",
+        "mato-seihei-no-slave": "mato-seihei-no-slave",
+        "the-eminence-in-shadow-conheca-o-anime-que-reinventa-o-conceito-de-poder-nas-sombras": "the-eminence-in-shadow",
+        "the-eminence-in-shadow": "the-eminence-in-shadow",
+        "dekin-no-mogura-the-earthbound-mole": "dekin-no-mogura",
+        "dekin-no-mogura": "dekin-no-mogura",
+        "tojima-tanzaburo-wa-kamen-raida-ni-naritai": "tojima-tanzaburo-wa-kamen-raida-ni-naritai",
+        "blue-lock-anime": "blue-lock-anime",
+        "blue-lock-conheca-o-anime-de-futebol-que-conquistou-fas": "blue-lock-anime",
+        "mahou-shoujo-madoka-magica-por-que-o-anime-revolucionou-o-genero-magico": "mahou-shoujo-madoka-magica",
+        "mahou-shoujo-madoka-magica": "mahou-shoujo-madoka-magica",
+        "ergo-proxy-anime": "ergo-proxy-anime",
+        "ergo-proxy-conheca-o-anime-cyberpunk-que-mistura-ficcao-cientifica-misterio-e-filosofia": "ergo-proxy-anime",
+        "ikkitousen-battle-vixens": "ikkitousen-battle-vixens",
+        "ikkitousen": "ikkitousen-battle-vixens",
+        "jujutsu-kaisen": "jujutsu-kaisen",
+        "wind-breaker-anime": "wind-breaker",
+        "wind-breaker": "wind-breaker",
+        "kaiju-no-8-anime": "kaiju-no-8-anime",
+        "hunter-x-hunter": "hunter-x-hunter",
+        "kimetsu-no-yaiba": "kimetsu-no-yaiba",
+        "one-punch-man": "one-punch-man",
+        "chainsaw-man": "chainsaw-man",
+        "frieren-beyond-journeys-end-anime": "frieren-beyond-journeys-end-anime",
+        "nanatsu-no-taizai": "nanatsu-no-taizai",
+        "solo-leveling-guia-completo": "solo-leveling-guia-completo",
+        "shingeki-no-kyojin-guia-completo": "shingeki-no-kyojin-guia-completo",
+        "vinland-saga-analise-anime-thorfinn": "vinland-saga-analise-anime-thorfinn",
+        "magic-knight-rayearth": "magic-knight-rayearth",
+    }
+
+    soup = BeautifulSoup(content, "html.parser")
+    for anchor in soup.find_all("a", href=True):
+        href = str(anchor.get("href", ""))
+        parsed = urllib.parse.urlsplit(href)
+        host = (parsed.hostname or "").lower()
+
+        # Remove links to fan-maintained wikis, machine-translated proxies,
+        # and unofficial streaming sites while preserving their visible text.
+        if (
+            host.endswith("fandom.com")
+            or "translate.goog" in host
+            or host.endswith("animeflix.com.br")
+            or host.endswith("animesdigital.org")
+        ):
+            anchor.unwrap()
+            continue
+
+        if host in {"bcentretenimentootaku.com.br", "www.bcentretenimentootaku.com.br"}:
+            match = re.match(r"^/2026/\\d{2}/\\d{2}/([^/]+)/?$", parsed.path)
+            if match:
+                target = legacy_slugs.get(match.group(1))
+                if target:
+                    anchor["href"] = f"/artigos/{target}/"
+
+    # Remove empty WordPress paragraphs left behind by the editor.
+    for paragraph in soup.find_all("p"):
+        if not paragraph.get_text(strip=True) and not paragraph.find(["img", "video", "iframe"]):
+            paragraph.decompose()
+
+    return soup.decode_contents().strip()
 
 
 def make_post_data(post: dict, published: datetime) -> dict:

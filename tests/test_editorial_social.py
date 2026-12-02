@@ -69,13 +69,18 @@ class EditorialAndSocialTests(unittest.TestCase):
     def test_social_profiles_and_article_share_controls_are_present(self):
         js = (ROOT / "public/assets/js/site.js").read_text(encoding="utf-8")
         for profile in (
+            "https://x.com/bcpain1988",
+            "https://bsky.app/profile/bcpain1988.bsky.social",
+            "https://www.reddit.com/user/bcentediado1988",
+            "https://gravatar.com/brunocosta1988",
+        ):
+            self.assertIn(profile, js)
+        for unconfirmed_profile in (
             "https://www.facebook.com/bcentretenimentootaku",
             "https://www.instagram.com/bc_entretenimentootaku/",
             "https://www.threads.com/@bc_entretenimentootaku",
-            "https://x.com/bcpain1988",
-            "https://www.reddit.com/user/bcotaku1988/",
         ):
-            self.assertIn(profile, js)
+            self.assertNotIn(unconfirmed_profile, js)
         self.assertIn("article-share", js)
         self.assertIn("Copiar link", js)
         self.assertIn("www.facebook.com/sharer/sharer.php", js)
