@@ -101,10 +101,14 @@ def main() -> int:
     parser.add_argument("--work", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--max-images", type=int, default=8)
+    parser.add_argument("--start-index", type=int, default=0,
+                         help="Índice inicial da lista ordenada de imagens válidas (começa em 0).")
     args = parser.parse_args()
 
     if args.max_images < 1 or args.max_images > 50:
         parser.error("--max-images precisa estar entre 1 e 50.")
+    if args.start_index < 0 or args.start_index > 49:
+        parser.error("--start-index precisa estar entre 0 e 49.")
 
     extracted = args.work / "extracted"
     safe_extract(args.zip, extracted)
@@ -139,7 +143,11 @@ def main() -> int:
     color_dir.mkdir(parents=True, exist_ok=True)
     generated = []
 
-    for source, image, row in valid[:args.max_images]:
+    selected = valid[args.start_index:args.start_index + args.max_images]
+    if not selected:
+        raise RuntimeError("Nenhuma imagem disponível a partir do índice inicial informado.")
+
+    for source, image, row in selected:
         mono, color = make_pencil_versions(image, int(row["sha256"][:8], 16))
         relative = source.relative_to(extracted)
         safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "-", relative.stem).strip("-")
@@ -165,11 +173,12 @@ def main() -> int:
         "estilo": "traços de grafite com meios-tons mais definidos, papel quente e cor pastel equilibrada",
         "metodo": "OpenCV pencilSketch com contraste tonal refinado, suavização bilateral e mistura pastel equilibrada",
         "total_encontrado": len(files), "total_valido": len(valid),
-        "total_processado": len(generated), "imagens": generated,
+        "indice_inicial": args.start_index, "total_processado": len(generated), "imagens": generated,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"Imagens encontradas: {len(files)}")
     print(f"Imagens válidas: {len(valid)}")
+    print(f"Índice inicial: {args.start_index}")
     print(f"Imagens processadas nesta amostra: {len(generated)}")
     print(f"Prévia v4 criada em: {args.output}")
     return 0
