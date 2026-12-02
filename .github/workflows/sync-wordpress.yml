@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - main
+    # Ferramentas auxiliares e workflows de prévia não devem iniciar deploy.
+    paths-ignore:
+      - ".github/workflows/**"
+      - "scripts/pencil_preview.py"
 
   pull_request:
     branches:
