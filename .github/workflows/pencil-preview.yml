@@ -1,0 +1,62 @@
+name: Gerar prévia de imagens em estilo lápis
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_images:
+        description: "Quantidade de imagens da amostra (1 a 50)"
+        required: true
+        default: "8"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-estilo-lapis
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar bibliotecas de processamento
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "opencv-contrib-python-headless>=4.9,<5"
+
+      - name: Baixar ZIP da release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p input
+          gh release download imagens-webp-2026 \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pattern "Nova.pasta.zip" \
+            --dir input
+          test -s "input/Nova.pasta.zip"
+
+      - name: Inventariar e gerar prévia sem alterar os originais
+        run: |
+          python scripts/pencil_preview.py \
+            --zip "input/Nova.pasta.zip" \
+            --work work \
+            --output preview \
+            --max-images "${{ inputs.max_images }}"
+
+      - name: Publicar prévia como artefato para revisão
+        uses: actions/upload-artifact@v4
+        with:
+          name: previa-estilo-lapis
+          path: preview/
+          if-no-files-found: error
+          retention-days: 7
