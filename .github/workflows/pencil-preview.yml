@@ -4,9 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       max_images:
-        description: "Quantidade de imagens da amostra (1 a 50)"
+        description: "Quantidade de imagens a processar (1 a 50)"
         required: true
         default: "8"
+        type: string
+      start_index:
+        description: "Índice inicial na lista ordenada (0 = primeira imagem; 8 = após a amostra v4)"
+        required: true
+        default: "0"
         type: string
 
 permissions:
@@ -51,7 +56,8 @@ jobs:
             --zip "input/Nova.pasta.zip" \
             --work work \
             --output preview \
-            --max-images "${{ inputs.max_images }}"
+            --max-images "${{ inputs.max_images }}" \\
+            --start-index "${{ inputs.start_index }}"
 
       - name: Publicar prévia como artefato para revisão
         uses: actions/upload-artifact@v4
