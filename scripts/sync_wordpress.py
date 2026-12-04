@@ -269,7 +269,7 @@ def normalize_content(content: str) -> str:
                 anchor["href"] = "/artigos/"
                 continue
 
-            match = re.match(r"^/2026/\\d{2}/\\d{2}/([^/]+)/?$", parsed.path)
+            match = re.match(r"^/2026/\d{2}/\d{2}/([^/]+)/?$", parsed.path)
             if match:
                 target = legacy_slugs.get(match.group(1))
                 if target:
