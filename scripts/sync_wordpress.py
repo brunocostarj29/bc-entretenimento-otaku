@@ -251,7 +251,25 @@ def normalize_content(content: str) -> str:
             continue
 
         if host in {"bcentretenimentootaku.com.br", "www.bcentretenimentootaku.com.br"}:
-            match = re.match(r"^/2026/\d{2}/\d{2}/([^/]+)/?$", parsed.path)
+            if parsed.path == "/explore-os-artigos/":
+                anchor["href"] = "/explorar/"
+                continue
+
+            if parsed.path.startswith("/tag/"):
+                tag = urllib.parse.unquote(
+                    parsed.path.removeprefix("/tag/").strip("/")
+                )
+                if tag:
+                    anchor["href"] = (
+                        "/artigos/?tag=" + urllib.parse.quote(tag)
+                    )
+                continue
+
+            if parsed.path.startswith("/category/"):
+                anchor["href"] = "/artigos/"
+                continue
+
+            match = re.match(r"^/2026/\\d{2}/\\d{2}/([^/]+)/?$", parsed.path)
             if match:
                 target = legacy_slugs.get(match.group(1))
                 if target:
