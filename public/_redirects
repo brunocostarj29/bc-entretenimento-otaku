@@ -1,5 +1,13 @@
 # Redirecionamentos de URLs antigas do WordPress para o acervo atual
 /explore-os-artigos/ /explorar/ 301
+# Arquivos de tags antigos: regras específicas antes do curinga para evitar ambiguidades
+/tag/anime-com-garotas-magicas /artigos/?tag=anime-com-garotas-magicas 301
+/tag/anime-com-garotas-magicas/ /artigos/?tag=anime-com-garotas-magicas 301
+/tag/critica-de-anime /artigos/?tag=critica-de-anime 301
+/tag/critica-de-anime/ /artigos/?tag=critica-de-anime 301
+/tag/lucy-marine-e-anne /artigos/?tag=lucy-marine-e-anne 301
+/tag/lucy-marine-e-anne/ /artigos/?tag=lucy-marine-e-anne 301
+# Demais tags antigas continuam preservando o slug
 /tag/* /artigos/?tag=:splat 301
 /category/* /artigos/ 301
 /2026/08/12/jojos-bizarre-adventure-stardust-crusaders-o-arco-que-transformou-a-franquia-em-um-fenomeno-mundial/ /artigos/jojos-stardust-crusaders/ 301
