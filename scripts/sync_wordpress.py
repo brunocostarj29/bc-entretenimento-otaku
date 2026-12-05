@@ -9,6 +9,7 @@ import json
 import math
 import os
 import re
+import struct
 import sys
 import urllib.parse
 import urllib.request
@@ -169,6 +170,96 @@ def wp_image(post: dict) -> str:
     )
 
 
+ORIGINAL_COVER_SLUGS = {
+    "magic-knight-rayearth",
+    "vinland-saga-analise-anime-thorfinn",
+    "nanatsu-no-taizai",
+    "frieren-beyond-journeys-end-anime",
+    "chainsaw-man",
+    "one-punch-man",
+    "kimetsu-no-yaiba",
+    "shingeki-no-kyojin-guia-completo",
+    "hunter-x-hunter",
+    "kaiju-no-8-anime",
+    "solo-leveling-guia-completo",
+    "wind-breaker",
+    "jujutsu-kaisen",
+    "ikkitousen-battle-vixens",
+    "ergo-proxy-anime",
+    "mahou-shoujo-madoka-magica",
+    "blue-lock-anime",
+    "tojima-tanzaburo-wa-kamen-raida-ni-naritai",
+    "dekin-no-mogura",
+    "mato-seihei-no-slave",
+    "bastard-ankoku-no-hakaishin",
+    "the-eminence-in-shadow",
+    "bungo-stray-dogs",
+    "jojos-stardust-crusaders",
+    "yomi-no-tsugai",
+}
+
+
+def cover_asset_path(slug: str) -> str:
+    """Return a local cover path, preferring a downloaded WordPress original."""
+    if slug == "code-geass":
+        return "/assets/images/editorial/code-geass-1.svg"
+
+    png = PUBLIC / "assets/images/covers" / f"{slug}.png"
+    if png.is_file() and png.stat().st_size > 4096:
+        return "/" + png.relative_to(PUBLIC).as_posix()
+
+    if slug == "magic-knight-rayearth":
+        return "/assets/images/mkr-capa.svg"
+
+    return f"/assets/images/editorial/{slug}-1.svg"
+
+
+def download_featured_cover(post: dict, slug: str) -> str:
+    """Download approved WordPress featured images into this site's own assets."""
+    fallback = cover_asset_path(slug)
+
+    # Code Geass has its own preserved editorial cover and is intentionally excluded.
+    if slug == "code-geass" or slug not in ORIGINAL_COVER_SLUGS:
+        return fallback
+
+    embedded = post.get("_embedded", {})
+    media = embedded.get("wp:featuredmedia", []) if isinstance(embedded, dict) else []
+    source = media[0].get("source_url") if media and isinstance(media[0], dict) else None
+    if not source:
+        raise RuntimeError(f"Imagem destacada do WordPress ausente para {slug}.")
+
+    parsed = urllib.parse.urlsplit(str(source))
+    if parsed.scheme != "https" or parsed.hostname != "bcentretenimentootakubr.wordpress.com":
+        raise RuntimeError(f"Origem inesperada para a capa de {slug}: {source}")
+
+    destination = PUBLIC / "assets/images/covers" / f"{slug}.png"
+    if destination.is_file():
+        existing = destination.read_bytes()
+        if existing.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(existing) > 4096:
+            width, height = struct.unpack(">II", existing[16:24])
+            if width >= 250 and height >= 120:
+                return "/" + destination.relative_to(PUBLIC).as_posix()
+
+    request = urllib.request.Request(
+        str(source),
+        headers={"User-Agent": "BC-Entretenimento-Otaku-Cover-Sync/1.0"},
+    )
+    with urllib.request.urlopen(request, timeout=45) as response:
+        payload = response.read(8 * 1024 * 1024 + 1)
+
+    if len(payload) > 8 * 1024 * 1024 or not payload.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+        raise RuntimeError(f"Arquivo de capa inválido ou não PNG para {slug}.")
+
+    width, height = struct.unpack(">II", payload[16:24])
+    if width < 250 or height < 120 or len(payload) < 4096:
+        raise RuntimeError(f"Dimensões ou tamanho inesperados para a capa de {slug}: {width}x{height}.")
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(payload)
+    print(f"Capa original sincronizada: {slug} ({width}x{height})")
+    return "/" + destination.relative_to(PUBLIC).as_posix()
+
+
 def normalize_content(content: str) -> str:
     content = re.sub(
         r"<!--\s*/?wp:.*?-->",
@@ -319,12 +410,7 @@ def make_post_data(post: dict, published: datetime) -> dict:
         )
 
     tags = wp_terms(post)
-    # Keep covers on this site's own host; do not publish external WordPress media URLs.
-    image = (
-        "/assets/images/mkr-capa.svg"
-        if slug == "magic-knight-rayearth"
-        else f"/assets/images/editorial/{slug}-1.svg"
-    )
+    image = download_featured_cover(post, slug)
 
     return {
         "slug": slug,
@@ -406,11 +492,7 @@ def article_html(post: dict, template: str) -> str:
         if not match:
             continue
         related_slug = match.group(1)
-        related_asset = (
-            "/assets/images/mkr-capa.svg"
-            if related_slug == "magic-knight-rayearth"
-            else f"/assets/images/editorial/{related_slug}-1.svg"
-        )
+        related_asset = cover_asset_path(related_slug)
         if (PUBLIC / related_asset.lstrip("/")).is_file():
             card_image["src"] = related_asset
             card_image.attrs.pop("srcset", None)
@@ -1432,11 +1514,7 @@ def import_new_posts() -> int:
                 "html.parser",
             )
             current_hero = current_page.select_one(".article-hero img")
-            expected_hero = (
-                "/assets/images/mkr-capa.svg"
-                if slug == "magic-knight-rayearth"
-                else f"/assets/images/editorial/{slug}-1.svg"
-            )
+            expected_hero = cover_asset_path(slug)
             if current_hero and current_hero.get("src") != expected_hero:
                 needs_image_refresh = True
 
@@ -1467,11 +1545,7 @@ def import_new_posts() -> int:
                 if not related_match:
                     continue
                 related_slug = related_match.group(1)
-                expected_related = (
-                    "/assets/images/mkr-capa.svg"
-                    if related_slug == "magic-knight-rayearth"
-                    else f"/assets/images/editorial/{related_slug}-1.svg"
-                )
+                expected_related = cover_asset_path(related_slug)
                 if related_image.get("src") != expected_related:
                     needs_image_refresh = True
                     break
