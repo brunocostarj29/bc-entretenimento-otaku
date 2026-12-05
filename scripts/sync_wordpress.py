@@ -771,7 +771,10 @@ def build_pagination(
 
 def rebuild_archives(
     new_cards: list[BeautifulSoup],
+    all_posts: list[dict] | None = None,
 ) -> None:
+    """Rebuild every archive page from the complete metadata index."""
+
     first = PUBLIC / "artigos/index.html"
     page_two = PUBLIC / "artigos/pagina/2/index.html"
     page_three = PUBLIC / "artigos/pagina/3/index.html"
@@ -796,61 +799,53 @@ def rebuild_archives(
             )
         )
 
-    cards: list[BeautifulSoup] = []
-    seen: set[str] = set()
-    refreshed_cards = {}
+    if all_posts is not None:
+        cards = [
+            card_for(post, templates[0])
+            for post in all_posts
+            if post.get("slug")
+            and post.get("title")
+            and post.get("hero_local")
+        ]
+    else:
+        cards = []
+        seen: set[str] = set()
+        refreshed_cards = {}
 
-    for card in new_cards:
-        anchor = card.select_one(".post-card__image")
-        href = anchor.get("href") if anchor else None
-        if href:
-            refreshed_cards[href] = card
+        for card in new_cards:
+            anchor = card.select_one(".post-card__image")
+            href = anchor.get("href") if anchor else None
+            if href:
+                refreshed_cards[href] = card
 
-    for template in templates:
-        for card in template.select(
-            ".archive-section .post-card"
-        ):
-            anchor = card.select_one(
-                ".post-card__image"
-            )
+        for template in templates:
+            for card in template.select(
+                ".archive-section .post-card"
+            ):
+                anchor = card.select_one(
+                    ".post-card__image"
+                )
+                href = anchor.get("href") if anchor else None
 
-            href = (
-                anchor.get("href")
-                if anchor
-                else None
-            )
+                if href and href not in seen:
+                    seen.add(href)
+                    replacement = refreshed_cards.get(href)
+                    cards.append(
+                        BeautifulSoup(
+                            str(replacement or card),
+                            "html.parser",
+                        ).article
+                    )
+
+        for card in new_cards:
+            anchor = card.select_one(".post-card__image")
+            href = anchor.get("href") if anchor else None
 
             if href and href not in seen:
                 seen.add(href)
-
-                replacement = refreshed_cards.get(href)
                 cards.append(
-                    BeautifulSoup(
-                        str(replacement or card),
-                        "html.parser",
-                    ).article
+                    BeautifulSoup(str(card), "html.parser").article
                 )
-
-    for card in new_cards:
-        anchor = card.select_one(
-            ".post-card__image"
-        )
-
-        href = (
-            anchor.get("href")
-            if anchor
-            else None
-        )
-
-        if href and href not in seen:
-            seen.add(href)
-
-            cards.append(
-                BeautifulSoup(
-                    str(card),
-                    "html.parser",
-                ).article
-            )
 
     cards.sort(
         key=card_date,
@@ -905,7 +900,6 @@ def rebuild_archives(
                     str(card),
                     "html.parser",
                 )
-
                 grid.append(fragment.article)
 
         build_pagination(
@@ -925,11 +919,12 @@ def rebuild_archives(
             exist_ok=True,
         )
 
-        path.write_text(
-            "<!doctype html>\n" + str(soup),
-            encoding="utf-8",
-        )
-
+        output = "<!doctype html>\\n" + str(soup)
+        if not path.exists() or path.read_text(encoding="utf-8") != output:
+            path.write_text(
+                output,
+                encoding="utf-8",
+            )
 
 def update_article_navigation() -> int:
     """Add newest/oldest article links to every published article page."""
@@ -1532,7 +1527,7 @@ def import_new_posts() -> int:
     if changed:
         home_path.write_text("<!doctype html>\n" + str(home), encoding="utf-8")
         save_post_data(local_data)
-        rebuild_archives(refreshed_cards)
+        rebuild_archives(refreshed_cards, local_data)
         update_article_navigation()
         update_home_feature()
         update_sitemap([post["slug"] for post in synchronized])
@@ -1542,6 +1537,15 @@ def import_new_posts() -> int:
 
     else:
         print("Nenhuma alteração nova no WordPress.")
+        # Mesmo sem novas publicações, reconstrói o arquivo a partir do índice
+        # completo para recuperar artigos que possam ter ficado fora da paginação.
+        rebuild_archives([], local_data)
+        update_article_navigation()
+        update_home_feature()
+        update_sitemap(
+            [item["slug"] for item in local_data if item.get("slug")]
+        )
+        install_gtm_snippet()
 
     print(f"Artigos sincronizados ou atualizados: {changed}")
     return changed

@@ -20,6 +20,28 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertEqual(featured["href"], "/artigos/code-geass/")
         self.assertIn("Code Geass", featured["title"])
 
+    def test_archive_contains_every_article_in_search_index(self):
+        expected = {
+            post["slug"]
+            for post in sync_wordpress.load_post_data()
+            if post.get("slug")
+        }
+        archive_paths = [ROOT / "public/artigos/index.html"]
+        archive_paths.extend(
+            sorted((ROOT / "public/artigos/pagina").glob("*/index.html"))
+        )
+        found = set()
+
+        for path in archive_paths:
+            soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+            for anchor in soup.select(".archive-section .post-card__image[href]"):
+                href = str(anchor.get("href", ""))
+                parts = href.strip("/").split("/")
+                if len(parts) == 2 and parts[0] == "artigos":
+                    found.add(parts[1])
+
+        self.assertSetEqual(found, expected)
+
     def test_current_homepage_feature_matches_the_latest_archive_article(self):
         archive = BeautifulSoup(
             (ROOT / "public/artigos/index.html").read_text(encoding="utf-8"),
