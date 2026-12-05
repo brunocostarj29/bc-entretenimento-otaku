@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from bs4 import BeautifulSoup
-from PIL import Image, ImageFilter, ImageOps, PngImagePlugin
+from PIL import Image, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -201,10 +201,6 @@ ORIGINAL_COVER_SLUGS = {
     "code-geass",
 }
 
-CODE_GEASS_WORDPRESS_IMAGE = (
-    "https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/2026/12/"
-    "galeria-otaku_-animes-em-destaque_r2_c1-1.png"
-)
 COVER_SIZE = (300, 195)
 
 
@@ -216,36 +212,13 @@ def normalize_cover(payload: bytes, slug: str) -> bytes:
             image = original.convert("RGBA")
             canvas = Image.new("RGBA", COVER_SIZE, (0, 0, 0, 0))
 
-            if slug == "code-geass":
-                # The WordPress source is an unusually wide 488x138 banner.
-                # Fill the cover canvas with a softened extension of the artwork,
-                # while keeping the complete original banner sharp and uncropped.
-                # Composite transparency over navy before resizing; converting RGBA
-                # directly to RGB would turn transparent pixels black.
-                source_backdrop = Image.new("RGBA", image.size, (5, 15, 40, 255))
-                source_backdrop.alpha_composite(image)
-                background = ImageOps.fit(
-                    source_backdrop.convert("RGB"), COVER_SIZE,
-                    method=Image.Resampling.LANCZOS,
-                ).filter(ImageFilter.GaussianBlur(18))
-                tint = Image.new("RGB", COVER_SIZE, (5, 15, 40))
-                background = Image.blend(background, tint, 0.38).convert("RGBA")
-                canvas.alpha_composite(background)
-                image.thumbnail(COVER_SIZE, Image.Resampling.LANCZOS)
-                x = (COVER_SIZE[0] - image.width) // 2
-                y = (COVER_SIZE[1] - image.height) // 2
-                canvas.alpha_composite(image, (x, y))
-            else:
-                image.thumbnail(COVER_SIZE, Image.Resampling.LANCZOS)
-                x = (COVER_SIZE[0] - image.width) // 2
-                y = (COVER_SIZE[1] - image.height) // 2
-                canvas.alpha_composite(image, (x, y))
+            image.thumbnail(COVER_SIZE, Image.Resampling.LANCZOS)
+            x = (COVER_SIZE[0] - image.width) // 2
+            y = (COVER_SIZE[1] - image.height) // 2
+            canvas.alpha_composite(image, (x, y))
 
             output = io.BytesIO()
-            pnginfo = PngImagePlugin.PngInfo()
-            if slug == "code-geass":
-                pnginfo.add_text("cover_layout", "blurred-fill-v1")
-            canvas.save(output, format="PNG", optimize=True, pnginfo=pnginfo)
+            canvas.save(output, format="PNG", optimize=True)
             print(f"Capa padronizada: {slug} ({COVER_SIZE[0]}x{COVER_SIZE[1]})")
             return output.getvalue()
     except Exception as exc:
@@ -274,25 +247,14 @@ def download_featured_cover(post: dict, slug: str) -> str:
     if destination.is_file():
         try:
             with Image.open(destination) as existing:
-                layout_is_current = (
-                    slug != "code-geass"
-                    or existing.info.get("cover_layout") == "blurred-fill-v1"
-                )
-                if (
-                    existing.size == COVER_SIZE
-                    and existing.format == "PNG"
-                    and layout_is_current
-                ):
+                if existing.size == COVER_SIZE and existing.format == "PNG":
                     return "/" + destination.relative_to(PUBLIC).as_posix()
         except Exception:
             pass
 
-    if slug == "code-geass":
-        source = CODE_GEASS_WORDPRESS_IMAGE
-    else:
-        embedded = post.get("_embedded", {})
-        media = embedded.get("wp:featuredmedia", []) if isinstance(embedded, dict) else []
-        source = media[0].get("source_url") if media and isinstance(media[0], dict) else None
+    embedded = post.get("_embedded", {})
+    media = embedded.get("wp:featuredmedia", []) if isinstance(embedded, dict) else []
+    source = media[0].get("source_url") if media and isinstance(media[0], dict) else None
 
     if not source:
         raise RuntimeError(f"Imagem destacada do WordPress ausente para {slug}.")
@@ -1603,10 +1565,7 @@ def import_new_posts() -> int:
                 not (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
                 or (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
                 and Image.open(PUBLIC / "assets/images/covers" / f"{slug}.png").size != COVER_SIZE
-                or (
-                    slug == "code-geass"
-                    and Image.open(PUBLIC / "assets/images/covers" / f"{slug}.png").info.get("cover_layout") != "blurred-fill-v1"
-                )
+
             )
         )
         if page.exists():
