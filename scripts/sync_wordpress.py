@@ -196,14 +196,12 @@ ORIGINAL_COVER_SLUGS = {
     "bungo-stray-dogs",
     "jojos-stardust-crusaders",
     "yomi-no-tsugai",
+    "code-geass",
 }
 
 
 def cover_asset_path(slug: str) -> str:
     """Return a local cover path, preferring a downloaded WordPress original."""
-    if slug == "code-geass":
-        return "/assets/images/editorial/code-geass-1.svg"
-
     png = PUBLIC / "assets/images/covers" / f"{slug}.png"
     if png.is_file() and png.stat().st_size > 4096:
         return "/" + png.relative_to(PUBLIC).as_posix()
@@ -218,8 +216,7 @@ def download_featured_cover(post: dict, slug: str) -> str:
     """Download approved WordPress featured images into this site's own assets."""
     fallback = cover_asset_path(slug)
 
-    # Code Geass has its own preserved editorial cover and is intentionally excluded.
-    if slug == "code-geass" or slug not in ORIGINAL_COVER_SLUGS:
+    if slug not in ORIGINAL_COVER_SLUGS:
         return fallback
 
     embedded = post.get("_embedded", {})
