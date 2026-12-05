@@ -319,7 +319,7 @@ def make_post_data(post: dict, published: datetime) -> dict:
         )
 
     tags = wp_terms(post)
-    # Keep the known-good, locally hosted editorial cover assets.
+    # Keep covers on this site's own host; do not publish external WordPress media URLs.
     image = (
         "/assets/images/mkr-capa.svg"
         if slug == "magic-knight-rayearth"
