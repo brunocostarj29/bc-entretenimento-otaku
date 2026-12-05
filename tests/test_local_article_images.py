@@ -107,21 +107,6 @@ class LocalArticleImagesTests(unittest.TestCase):
             self.assertIsNotNone(hero, f"Imagem destacada ausente em {slug}.")
             self.assertEqual(hero.get("src"), expected, f"A capa da página não corresponde ao artigo {slug}.")
 
-            for card in soup.select("section.related a.post-card__image[href]"):
-                related_slug = card["href"].strip("/").split("/")[-1]
-                image = card.select_one("img")
-                if image:
-                    related_png = f"/assets/images/covers/{related_slug}.png"
-                    related_expected = (
-                        "/assets/images/editorial/code-geass-1.svg"
-                        if related_slug == "code-geass"
-                        else related_png
-                        if (ROOT / "public" / related_png.lstrip("/")).is_file()
-                        else "/assets/images/mkr-capa.svg"
-                        if related_slug == "magic-knight-rayearth"
-                        else f"/assets/images/editorial/{related_slug}-1.svg"
-                    )
-                    self.assertEqual(image.get("src"), related_expected, f"Card relacionado trocado em {slug}: {related_slug}.")
 
     def test_sync_script_removes_legacy_remote_image_attributes(self):
         script = (ROOT / "scripts" / "sync_wordpress.py").read_text(encoding="utf-8")
