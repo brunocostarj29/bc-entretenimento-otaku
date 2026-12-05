@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750" role="img" aria-labelledby="t d">
+<title id="t">Code Geass — estratégia, revolução e poder</title>
+<desc id="d">Arte editorial abstrata em azul profundo e dourado, com círculos concêntricos, linhas estratégicas e um símbolo geométrico central.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071629"/><stop offset=".58" stop-color="#102b4a"/><stop offset="1" stop-color="#08101e"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8df9b"/><stop offset="1" stop-color="#bd8737"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#244e75" stop-opacity=".75"/><stop offset="1" stop-color="#071629" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="750" fill="url(#bg)"/>
+<circle cx="850" cy="350" r="360" fill="url(#glow)"/>
+<g fill="none" stroke="#7ca1c5" stroke-opacity=".28">
+  <circle cx="850" cy="350" r="270" stroke-width="2"/>
+  <circle cx="850" cy="350" r="220" stroke-width="1.5" stroke-dasharray="5 12"/>
+  <circle cx="850" cy="350" r="165" stroke-width="1"/>
+  <path d="M580 350H1120M850 80V620M660 160L1040 540M1040 160L660 540"/>
+</g>
+<g fill="none" stroke="url(#gold)" stroke-width="5" stroke-linejoin="round">
+  <path d="M850 175L914 265L1017 284L944 365L961 470L850 420L739 470L756 365L683 284L786 265Z"/>
+  <path d="M850 230L888 304L971 316L911 374L925 456L850 418L775 456L789 374L729 316L812 304Z" stroke-width="2"/>
+  <path d="M850 290L870 330L915 337L882 369L890 415L850 394L810 415L818 369L785 337L830 330Z" stroke-width="2"/>
+</g>
+<g fill="#e8c77d">
+  <circle cx="850" cy="175" r="7"/><circle cx="1017" cy="284" r="7"/><circle cx="961" cy="470" r="7"/><circle cx="739" cy="470" r="7"/><circle cx="683" cy="284" r="7"/>
+</g>
+<g stroke="#d4ad66" stroke-opacity=".7" fill="none">
+  <path d="M90 580H450M90 604H340M90 628H400" stroke-width="2"/>
+  <path d="M95 130L250 130L295 175L430 175" stroke-width="2"/>
+  <circle cx="430" cy="175" r="5" fill="#d4ad66"/>
+</g>
+<text x="88" y="315" fill="#f3ead8" font-family="Georgia,serif" font-size="78" letter-spacing="5">CODE</text>
+<text x="88" y="405" fill="url(#gold)" font-family="Georgia,serif" font-size="92" letter-spacing="3">GEASS</text>
+<text x="92" y="462" fill="#b9c9da" font-family="Arial,sans-serif" font-size="19" letter-spacing="4">ESTRATÉGIA · REVOLUÇÃO · SACRIFÍCIO</text>
+<text x="92" y="680" fill="#8fa9c3" font-family="Arial,sans-serif" font-size="15" letter-spacing="3">BC ENTRETENIMENTO OTAKU</text>
+</svg>
