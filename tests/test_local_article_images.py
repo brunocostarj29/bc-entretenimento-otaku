@@ -81,7 +81,7 @@ class LocalArticleImagesTests(unittest.TestCase):
 
     def test_each_article_keeps_its_own_local_featured_cover(self):
         posts_data = (ROOT / "public" / "assets" / "js" / "posts-data.js").read_text(encoding="utf-8")
-        match = re.search(r"window\\.BC_POSTS\\s*=\\s*(\\[.*\\])\\s*;?", posts_data, re.DOTALL)
+        match = re.search(r"window\.BC_POSTS\s*=\s*(\[.*\])\s*;?", posts_data, re.DOTALL)
         self.assertIsNotNone(match, "O índice de artigos deve conter window.BC_POSTS.")
         posts = __import__("json").loads(match.group(1))
         self.assertEqual(len(posts), 26, "A associação das capas deve cobrir os 26 artigos.")
