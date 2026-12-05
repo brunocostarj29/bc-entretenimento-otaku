@@ -20,27 +20,53 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertEqual(featured["href"], "/artigos/code-geass/")
         self.assertIn("Code Geass", featured["title"])
 
-    def test_archive_contains_every_article_in_search_index(self):
-        expected = {
-            post["slug"]
-            for post in sync_wordpress.load_post_data()
-            if post.get("slug")
-        }
-        archive_paths = [ROOT / "public/artigos/index.html"]
-        archive_paths.extend(
-            sorted((ROOT / "public/artigos/pagina").glob("*/index.html"))
-        )
-        found = set()
+    def test_archive_rebuilder_includes_every_article_in_search_index(self):
+        from tempfile import TemporaryDirectory
 
-        for path in archive_paths:
-            soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
-            for anchor in soup.select(".archive-section .post-card__image[href]"):
-                href = str(anchor.get("href", ""))
-                parts = href.strip("/").split("/")
-                if len(parts) == 2 and parts[0] == "artigos":
-                    found.add(parts[1])
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "artigos/pagina/2").mkdir(parents=True)
+            (root / "artigos/pagina/3").mkdir(parents=True)
+            (root / "assets/js").mkdir(parents=True)
 
-        self.assertSetEqual(found, expected)
+            for relative in (
+                "artigos/index.html",
+                "artigos/pagina/2/index.html",
+                "artigos/pagina/3/index.html",
+                "assets/js/posts-data.js",
+            ):
+                source = ROOT / "public" / relative
+                destination = root / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+
+            original_public = sync_wordpress.PUBLIC
+            try:
+                sync_wordpress.PUBLIC = root
+                expected = {
+                    post["slug"]
+                    for post in sync_wordpress.load_post_data()
+                    if post.get("slug")
+                }
+                sync_wordpress.rebuild_archives([], sync_wordpress.load_post_data())
+
+                archive_paths = [root / "artigos/index.html"]
+                archive_paths.extend(
+                    sorted((root / "artigos/pagina").glob("*/index.html"))
+                )
+                found = set()
+
+                for path in archive_paths:
+                    soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+                    for anchor in soup.select(".archive-section .post-card__image[href]"):
+                        href = str(anchor.get("href", ""))
+                        parts = href.strip("/").split("/")
+                        if len(parts) == 2 and parts[0] == "artigos":
+                            found.add(parts[1])
+
+                self.assertSetEqual(found, expected)
+            finally:
+                sync_wordpress.PUBLIC = original_public
 
     def test_current_homepage_feature_matches_the_latest_archive_article(self):
         archive = BeautifulSoup(
