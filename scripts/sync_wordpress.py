@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from bs4 import BeautifulSoup
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, PngImagePlugin
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -218,7 +218,10 @@ def normalize_cover(payload: bytes, slug: str) -> bytes:
             canvas.alpha_composite(image, (x, y))
 
             output = io.BytesIO()
-            canvas.save(output, format="PNG", optimize=True)
+            pnginfo = PngImagePlugin.PngInfo()
+            if slug == "code-geass":
+                pnginfo.add_text("cover_source", "wordpress-featured-media-v1")
+            canvas.save(output, format="PNG", optimize=True, pnginfo=pnginfo)
             print(f"Capa padronizada: {slug} ({COVER_SIZE[0]}x{COVER_SIZE[1]})")
             return output.getvalue()
     except Exception as exc:
@@ -247,7 +250,15 @@ def download_featured_cover(post: dict, slug: str) -> str:
     if destination.is_file():
         try:
             with Image.open(destination) as existing:
-                if existing.size == COVER_SIZE and existing.format == "PNG":
+                source_is_current = (
+                    slug != "code-geass"
+                    or existing.info.get("cover_source") == "wordpress-featured-media-v1"
+                )
+                if (
+                    existing.size == COVER_SIZE
+                    and existing.format == "PNG"
+                    and source_is_current
+                ):
                     return "/" + destination.relative_to(PUBLIC).as_posix()
         except Exception:
             pass
@@ -1565,7 +1576,10 @@ def import_new_posts() -> int:
                 not (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
                 or (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
                 and Image.open(PUBLIC / "assets/images/covers" / f"{slug}.png").size != COVER_SIZE
-
+                or (
+                    slug == "code-geass"
+                    and Image.open(PUBLIC / "assets/images/covers" / f"{slug}.png").info.get("cover_source") != "wordpress-featured-media-v1"
+                )
             )
         )
         if page.exists():
