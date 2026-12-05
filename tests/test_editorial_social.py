@@ -17,8 +17,8 @@ class EditorialAndSocialTests(unittest.TestCase):
         )
         featured = sync_wordpress.featured_data_from_archive(archive)
         self.assertIsNotNone(featured)
-        self.assertEqual(featured["href"], "/artigos/magic-knight-rayearth/")
-        self.assertIn("Magic Knight Rayearth", featured["title"])
+        self.assertEqual(featured["href"], "/artigos/code-geass/")
+        self.assertIn("Code Geass", featured["title"])
 
     def test_current_homepage_feature_matches_the_latest_archive_article(self):
         archive = BeautifulSoup(
