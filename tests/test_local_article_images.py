@@ -90,9 +90,7 @@ class LocalArticleImagesTests(unittest.TestCase):
             slug = post["slug"]
             png_cover = f"/assets/images/covers/{slug}.png"
             expected = (
-                "/assets/images/editorial/code-geass-1.svg"
-                if slug == "code-geass"
-                else png_cover
+                png_cover
                 if (ROOT / "public" / png_cover.lstrip("/")).is_file()
                 else "/assets/images/mkr-capa.svg"
                 if slug == "magic-knight-rayearth"
