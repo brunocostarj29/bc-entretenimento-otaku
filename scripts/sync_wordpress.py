@@ -156,20 +156,29 @@ def wp_image(post: dict) -> str:
 
     if media and isinstance(media[0], dict):
         source = media[0].get("source_url")
-
         if source:
             return str(source)
 
     content = post.get("content", {}).get("rendered", "")
-    image = BeautifulSoup(
-        content, "html.parser"
-    ).find("img")
+    image = BeautifulSoup(content, "html.parser").find("img")
 
     return (
         str(image.get("src"))
         if image and image.get("src")
         else "/assets/images/placeholder.svg"
     )
+
+
+def wp_image_alt(post: dict) -> str:
+    embedded = post.get("_embedded", {})
+    media = (
+        embedded.get("wp:featuredmedia", [])
+        if isinstance(embedded, dict)
+        else []
+    )
+    if media and isinstance(media[0], dict):
+        return str(media[0].get("alt_text") or "")
+    return ""
 
 
 def normalize_content(content: str) -> str:
@@ -322,13 +331,13 @@ def make_post_data(post: dict, published: datetime) -> dict:
         )
 
     tags = wp_terms(post)
-    # Every article uses an original, locally hosted editorial illustration.
-    # This avoids depending on unverified third-party or legacy WordPress media.
-    image = (
-        "/assets/images/mkr-capa.svg"
-        if slug == "magic-knight-rayearth"
-        else f"/assets/images/editorial/{slug}-1.svg"
-    )
+    image = wp_image(post)
+    if image == "/assets/images/placeholder.svg":
+        image = (
+            "/assets/images/mkr-capa.svg"
+            if slug == "magic-knight-rayearth"
+            else f"/assets/images/editorial/{slug}-1.svg"
+        )
 
     return {
         "slug": slug,
@@ -336,7 +345,7 @@ def make_post_data(post: dict, published: datetime) -> dict:
         "date": published.isoformat().replace("+00:00", "Z"),
         "modified": post.get("modified_gmt")
         or published.isoformat().replace("+00:00", "Z"),
-        "image_alt": title,
+        "image_alt": wp_image_alt(post) or title,
         "tags": tags,
         "hero_local": image,
         "content": content,
@@ -359,7 +368,11 @@ def set_meta(
         tag[attribute] = value
 
 
-def article_html(post: dict, template: str) -> str:
+def article_html(
+    post: dict,
+    template: str,
+    cover_map: dict[str, str] | None = None,
+) -> str:
     # Templates may already contain legacy duplicate DOCTYPE declarations.
     # Remove every declaration before parsing; the function adds exactly one below.
     template = re.sub(r"(?i)<!doctype\s+html\s*>", "", template)
@@ -386,7 +399,7 @@ def article_html(post: dict, template: str) -> str:
         hero_image.attrs.pop("data-src", None)
         hero_image.attrs.pop("data-orig-file", None)
         hero_image.attrs.pop("data-large-file", None)
-        hero_image["alt"] = title
+        hero_image["alt"] = post["image_alt"]
         hero_image["loading"] = "eager"
         hero_image["decoding"] = "async"
 
@@ -410,12 +423,17 @@ def article_html(post: dict, template: str) -> str:
         if not match:
             continue
         related_slug = match.group(1)
-        related_asset = (
-            "/assets/images/mkr-capa.svg"
-            if related_slug == "magic-knight-rayearth"
-            else f"/assets/images/editorial/{related_slug}-1.svg"
+        related_asset = (cover_map or {}).get(
+            related_slug,
+            (
+                "/assets/images/mkr-capa.svg"
+                if related_slug == "magic-knight-rayearth"
+                else f"/assets/images/editorial/{related_slug}-1.svg"
+            ),
         )
-        if (PUBLIC / related_asset.lstrip("/")).is_file():
+        if related_asset.startswith(("https://", "http://")) or (
+            PUBLIC / related_asset.lstrip("/")
+        ).is_file():
             card_image["src"] = related_asset
             card_image.attrs.pop("srcset", None)
             card_image.attrs.pop("data-src", None)
@@ -507,6 +525,10 @@ def article_html(post: dict, template: str) -> str:
     if hero:
         hero["src"] = image
         hero["alt"] = post["image_alt"]
+        hero.attrs.pop("srcset", None)
+        hero.attrs.pop("data-src", None)
+        hero.attrs.pop("data-orig-file", None)
+        hero.attrs.pop("data-large-file", None)
 
     body = soup.select_one(".article-content")
 
@@ -1408,6 +1430,19 @@ def import_new_posts() -> int:
     refreshed_cards: list[BeautifulSoup] = []
     changed = 0
 
+    cover_map = {}
+    for item in published_posts:
+        item_slug = str(item.get("slug", "")).strip()
+        if item_slug:
+            item_cover = wp_image(item)
+            if item_cover == "/assets/images/placeholder.svg":
+                item_cover = (
+                    "/assets/images/mkr-capa.svg"
+                    if item_slug == "magic-knight-rayearth"
+                    else f"/assets/images/editorial/{item_slug}-1.svg"
+                )
+            cover_map[item_slug] = item_cover
+
     for raw_post in published_posts:
         if raw_post.get("status") not in (None, "publish"):
             continue
@@ -1436,10 +1471,13 @@ def import_new_posts() -> int:
                 "html.parser",
             )
             current_hero = current_page.select_one(".article-hero img")
-            expected_hero = (
-                "/assets/images/mkr-capa.svg"
-                if slug == "magic-knight-rayearth"
-                else f"/assets/images/editorial/{slug}-1.svg"
+            expected_hero = cover_map.get(
+                slug,
+                (
+                    "/assets/images/mkr-capa.svg"
+                    if slug == "magic-knight-rayearth"
+                    else f"/assets/images/editorial/{slug}-1.svg"
+                ),
             )
             if current_hero and current_hero.get("src") != expected_hero:
                 needs_image_refresh = True
@@ -1471,10 +1509,13 @@ def import_new_posts() -> int:
                 if not related_match:
                     continue
                 related_slug = related_match.group(1)
-                expected_related = (
-                    "/assets/images/mkr-capa.svg"
-                    if related_slug == "magic-knight-rayearth"
-                    else f"/assets/images/editorial/{related_slug}-1.svg"
+                expected_related = cover_map.get(
+                    related_slug,
+                    (
+                        "/assets/images/mkr-capa.svg"
+                        if related_slug == "magic-knight-rayearth"
+                        else f"/assets/images/editorial/{related_slug}-1.svg"
+                    ),
                 )
                 if related_image.get("src") != expected_related:
                     needs_image_refresh = True
@@ -1498,7 +1539,10 @@ def import_new_posts() -> int:
             if page.exists()
             else default_template
         )
-        page.write_text(article_html(post, page_template), encoding="utf-8")
+        page.write_text(
+            article_html(post, page_template, cover_map),
+            encoding="utf-8",
+        )
 
         if existing:
             existing.update(post)
