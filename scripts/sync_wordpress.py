@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import html
+import io
 import json
 import math
 import os
@@ -18,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from bs4 import BeautifulSoup
+from PIL import Image, ImageOps
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -199,6 +201,32 @@ ORIGINAL_COVER_SLUGS = {
     "code-geass",
 }
 
+CODE_GEASS_WORDPRESS_IMAGE = (
+    "https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/2026/12/"
+    "galeria-otaku_-animes-em-destaque_r2_c1-1.png"
+)
+COVER_SIZE = (300, 195)
+
+
+def normalize_cover(payload: bytes, slug: str) -> bytes:
+    """Fit a cover on a transparent 300x195 canvas without cropping or distortion."""
+    try:
+        with Image.open(io.BytesIO(payload)) as original:
+            original.load()
+            image = original.convert("RGBA")
+            image.thumbnail(COVER_SIZE, Image.Resampling.LANCZOS)
+            canvas = Image.new("RGBA", COVER_SIZE, (0, 0, 0, 0))
+            x = (COVER_SIZE[0] - image.width) // 2
+            y = (COVER_SIZE[1] - image.height) // 2
+            canvas.alpha_composite(image, (x, y))
+            output = io.BytesIO()
+            canvas.save(output, format="PNG", optimize=True)
+            print(f"Capa padronizada: {slug} ({COVER_SIZE[0]}x{COVER_SIZE[1]})")
+            return output.getvalue()
+    except Exception as exc:
+        raise RuntimeError(f"Não foi possível normalizar a capa de {slug}: {exc}") from exc
+
+
 
 def cover_asset_path(slug: str) -> str:
     """Return a local cover path, preferring a downloaded WordPress original."""
@@ -213,29 +241,32 @@ def cover_asset_path(slug: str) -> str:
 
 
 def download_featured_cover(post: dict, slug: str) -> str:
-    """Download approved WordPress featured images into this site's own assets."""
-    fallback = cover_asset_path(slug)
-
+    """Download and normalize approved WordPress featured images as local assets."""
     if slug not in ORIGINAL_COVER_SLUGS:
-        return fallback
+        return cover_asset_path(slug)
 
-    embedded = post.get("_embedded", {})
-    media = embedded.get("wp:featuredmedia", []) if isinstance(embedded, dict) else []
-    source = media[0].get("source_url") if media and isinstance(media[0], dict) else None
+    destination = PUBLIC / "assets/images/covers" / f"{slug}.png"
+    if destination.is_file():
+        try:
+            with Image.open(destination) as existing:
+                if existing.size == COVER_SIZE and existing.format == "PNG":
+                    return "/" + destination.relative_to(PUBLIC).as_posix()
+        except Exception:
+            pass
+
+    if slug == "code-geass":
+        source = CODE_GEASS_WORDPRESS_IMAGE
+    else:
+        embedded = post.get("_embedded", {})
+        media = embedded.get("wp:featuredmedia", []) if isinstance(embedded, dict) else []
+        source = media[0].get("source_url") if media and isinstance(media[0], dict) else None
+
     if not source:
         raise RuntimeError(f"Imagem destacada do WordPress ausente para {slug}.")
 
     parsed = urllib.parse.urlsplit(str(source))
     if parsed.scheme != "https" or parsed.hostname != "bcentretenimentootakubr.wordpress.com":
         raise RuntimeError(f"Origem inesperada para a capa de {slug}: {source}")
-
-    destination = PUBLIC / "assets/images/covers" / f"{slug}.png"
-    if destination.is_file():
-        existing = destination.read_bytes()
-        if existing.startswith(b"\x89PNG\r\n\x1a\n") and len(existing) > 4096:
-            width, height = struct.unpack(">II", existing[16:24])
-            if width >= 250 and height >= 120:
-                return "/" + destination.relative_to(PUBLIC).as_posix()
 
     request = urllib.request.Request(
         str(source),
@@ -244,16 +275,12 @@ def download_featured_cover(post: dict, slug: str) -> str:
     with urllib.request.urlopen(request, timeout=45) as response:
         payload = response.read(8 * 1024 * 1024 + 1)
 
-    if len(payload) > 8 * 1024 * 1024 or not payload.startswith(b"\x89PNG\r\n\x1a\n"):
-        raise RuntimeError(f"Arquivo de capa inválido ou não PNG para {slug}.")
+    if len(payload) > 8 * 1024 * 1024:
+        raise RuntimeError(f"Arquivo de capa muito grande para {slug}.")
 
-    width, height = struct.unpack(">II", payload[16:24])
-    if width < 250 or height < 120 or len(payload) < 4096:
-        raise RuntimeError(f"Dimensões ou tamanho inesperados para a capa de {slug}: {width}x{height}.")
-
+    normalized = normalize_cover(payload, slug)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_bytes(payload)
-    print(f"Capa original sincronizada: {slug} ({width}x{height})")
+    destination.write_bytes(normalized)
     return "/" + destination.relative_to(PUBLIC).as_posix()
 
 
@@ -1539,7 +1566,11 @@ def import_new_posts() -> int:
         # Rebuild once when legacy related-card thumbnails remain in the page.
         needs_image_refresh = (
             slug in ORIGINAL_COVER_SLUGS
-            and not (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
+            and (
+                not (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
+                or (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
+                and Image.open(PUBLIC / "assets/images/covers" / f"{slug}.png").size != COVER_SIZE
+            )
         )
         if page.exists():
             current_page = BeautifulSoup(
