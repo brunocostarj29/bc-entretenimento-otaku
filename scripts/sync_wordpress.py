@@ -221,7 +221,7 @@ def normalize_cover(payload: bytes, slug: str) -> bytes:
                 # Fill the cover canvas with a softened extension of the artwork,
                 # while keeping the complete original banner sharp and uncropped.
                 background = ImageOps.fit(
-                    image.convert("RGB), COVER_SIZE,
+                    image.convert("RGB"), COVER_SIZE,
                     method=Image.Resampling.LANCZOS,
                 ).filter(ImageFilter.GaussianBlur(18))
                 tint = Image.new("RGB", COVER_SIZE, (5, 15, 40))
