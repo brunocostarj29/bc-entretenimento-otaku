@@ -30,3 +30,6 @@ O token fica guardado como segredo do GitHub. Não o adicione aos arquivos do re
 O nome do projeto Pages configurado no fluxo é `bc-entretenimento-otaku`. Se o nome no painel Cloudflare for diferente, atualize o argumento `--project-name` em `.github/workflows/sync-wordpress.yml`.
 
 O acesso de leitura à API pública do WordPress não exige senha. O endereço padrão usa a API pública do WordPress.com pelo subdomínio oficial `bcentretenimentootakubr.wordpress.com`, conforme definido em `WP_API_URL` dentro de `scripts/sync_wordpress.py`.
+
+
+Nota de manutenção: capas externas foram desativadas; o site utiliza novamente os arquivos editoriais locais.
