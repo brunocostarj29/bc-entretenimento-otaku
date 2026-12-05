@@ -1462,6 +1462,39 @@ def install_gtm_snippet() -> None:
     )
 
 
+def refresh_related_cover_cards() -> int:
+    """Refresh related-article thumbnails after every original cover is local."""
+    updated = 0
+    for page in (PUBLIC / "artigos").glob("*/index.html"):
+        if page.parent.name == "pagina":
+            continue
+        soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+        changed = False
+        for card in soup.select("section.related .post-card"):
+            link = card.select_one("a.post-card__image[href]")
+            image = card.select_one("a.post-card__image img")
+            if not link or not image:
+                continue
+            match = re.search(r"/artigos/([^/]+)/?", str(link.get("href", "")))
+            if not match:
+                continue
+            asset = cover_asset_path(match.group(1))
+            if not (PUBLIC / asset.lstrip("/")).is_file():
+                continue
+            if image.get("src") != asset:
+                image["src"] = asset
+                changed = True
+            for attribute in ("srcset", "data-src", "data-orig-file", "data-large-file"):
+                if attribute in image.attrs:
+                    image.attrs.pop(attribute, None)
+                    changed = True
+        if changed:
+            page.write_text("<!doctype html>\n" + str(soup), encoding="utf-8")
+            updated += 1
+    print(f"Cards de artigos relacionados atualizados: {updated}")
+    return updated
+
+
 def import_new_posts() -> int:
     """Synchronize every published WordPress post, including existing pages."""
 
@@ -1596,6 +1629,8 @@ def import_new_posts() -> int:
                     old_article.replace_with(card)
             elif not existing:
                 home_grid.insert(0, card)
+
+    refresh_related_cover_cards()
 
     if changed:
         home_path.write_text("<!doctype html>\n" + str(home), encoding="utf-8")
