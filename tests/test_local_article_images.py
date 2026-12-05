@@ -79,6 +79,32 @@ class LocalArticleImagesTests(unittest.TestCase):
                         f"{page}: arquivo srcset ausente: {value}",
                     )
 
+    def test_each_article_keeps_its_own_local_featured_cover(self):
+        posts_data = (ROOT / "public" / "assets" / "js" / "posts-data.js").read_text(encoding="utf-8")
+        match = re.search(r"window\\.BC_POSTS\\s*=\\s*(\\[.*\\])\\s*;?", posts_data, re.DOTALL)
+        self.assertIsNotNone(match, "O índice de artigos deve conter window.BC_POSTS.")
+        posts = __import__("json").loads(match.group(1))
+        self.assertEqual(len(posts), 26, "A associação das capas deve cobrir os 26 artigos.")
+
+        for post in posts:
+            slug = post["slug"]
+            expected = "/assets/images/mkr-capa.svg" if slug == "magic-knight-rayearth" else f"/assets/images/editorial/{slug}-1.svg"
+            self.assertEqual(post["hero_local"], expected, f"Capa incorreta associada a {slug}.")
+            self.assertTrue((ROOT / "public" / expected.lstrip("/")).is_file(), f"Arquivo de capa ausente: {expected}")
+
+            page = ROOT / "public" / "artigos" / slug / "index.html"
+            soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+            hero = soup.select_one(".article-hero img")
+            self.assertIsNotNone(hero, f"Imagem destacada ausente em {slug}.")
+            self.assertEqual(hero.get("src"), expected, f"A capa da página não corresponde ao artigo {slug}.")
+
+            for card in soup.select("section.related a.post-card__image[href]"):
+                related_slug = card["href"].strip("/").split("/")[-1]
+                image = card.select_one("img")
+                if image:
+                    related_expected = "/assets/images/mkr-capa.svg" if related_slug == "magic-knight-rayearth" else f"/assets/images/editorial/{related_slug}-1.svg"
+                    self.assertEqual(image.get("src"), related_expected, f"Card relacionado trocado em {slug}: {related_slug}.")
+
     def test_sync_script_removes_legacy_remote_image_attributes(self):
         script = (ROOT / "scripts" / "sync_wordpress.py").read_text(encoding="utf-8")
         for attribute in ("srcset", "data-src", "data-orig-file", "data-large-file"):
