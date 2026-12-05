@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from bs4 import BeautifulSoup
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps, PngImagePlugin
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -209,18 +209,39 @@ COVER_SIZE = (300, 195)
 
 
 def normalize_cover(payload: bytes, slug: str) -> bytes:
-    """Fit a cover on a transparent 300x195 canvas without cropping or distortion."""
+    """Normalize covers to 300x195 while preserving the full source artwork."""
     try:
         with Image.open(io.BytesIO(payload)) as original:
             original.load()
             image = original.convert("RGBA")
-            image.thumbnail(COVER_SIZE, Image.Resampling.LANCZOS)
             canvas = Image.new("RGBA", COVER_SIZE, (0, 0, 0, 0))
-            x = (COVER_SIZE[0] - image.width) // 2
-            y = (COVER_SIZE[1] - image.height) // 2
-            canvas.alpha_composite(image, (x, y))
+
+            if slug == "code-geass":
+                # The WordPress source is an unusually wide 488x138 banner.
+                # Fill the cover canvas with a softened extension of the artwork,
+                # while keeping the complete original banner sharp and uncropped.
+                background = ImageOps.fit(
+                    image.convert("RGB), COVER_SIZE,
+                    method=Image.Resampling.LANCZOS,
+                ).filter(ImageFilter.GaussianBlur(18))
+                tint = Image.new("RGB", COVER_SIZE, (5, 15, 40))
+                background = Image.blend(background, tint, 0.38).convert("RGBA")
+                canvas.alpha_composite(background)
+                image.thumbnail(COVER_SIZE, Image.Resampling.LANCZOS)
+                x = (COVER_SIZE[0] - image.width) // 2
+                y = (COVER_SIZE[1] - image.height) // 2
+                canvas.alpha_composite(image, (x, y))
+            else:
+                image.thumbnail(COVER_SIZE, Image.Resampling.LANCZOS)
+                x = (COVER_SIZE[0] - image.width) // 2
+                y = (COVER_SIZE[1] - image.height) // 2
+                canvas.alpha_composite(image, (x, y))
+
             output = io.BytesIO()
-            canvas.save(output, format="PNG", optimize=True)
+            pnginfo = PngImagePlugin.PngInfo()
+            if slug == "code-geass":
+                pnginfo.add_text("cover_layout", "blurred-fill-v1")
+            canvas.save(output, format="PNG", optimize=True, pnginfo=pnginfo)
             print(f"Capa padronizada: {slug} ({COVER_SIZE[0]}x{COVER_SIZE[1]})")
             return output.getvalue()
     except Exception as exc:
@@ -1570,6 +1591,10 @@ def import_new_posts() -> int:
                 not (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
                 or (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
                 and Image.open(PUBLIC / "assets/images/covers" / f"{slug}.png").size != COVER_SIZE
+                or (
+                    slug == "code-geass"
+                    and Image.open(PUBLIC / "assets/images/covers" / f"{slug}.png").info.get("cover_layout") != "blurred-fill-v1"
+                )
             )
         )
         if page.exists():
