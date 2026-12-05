@@ -235,7 +235,7 @@ def download_featured_cover(post: dict, slug: str) -> str:
     destination = PUBLIC / "assets/images/covers" / f"{slug}.png"
     if destination.is_file():
         existing = destination.read_bytes()
-        if existing.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(existing) > 4096:
+        if existing.startswith(b"\x89PNG\r\n\x1a\n") and len(existing) > 4096:
             width, height = struct.unpack(">II", existing[16:24])
             if width >= 250 and height >= 120:
                 return "/" + destination.relative_to(PUBLIC).as_posix()
@@ -247,7 +247,7 @@ def download_featured_cover(post: dict, slug: str) -> str:
     with urllib.request.urlopen(request, timeout=45) as response:
         payload = response.read(8 * 1024 * 1024 + 1)
 
-    if len(payload) > 8 * 1024 * 1024 or not payload.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    if len(payload) > 8 * 1024 * 1024 or not payload.startswith(b"\x89PNG\r\n\x1a\n"):
         raise RuntimeError(f"Arquivo de capa inválido ou não PNG para {slug}.")
 
     width, height = struct.unpack(">II", payload[16:24])
@@ -1507,7 +1507,10 @@ def import_new_posts() -> int:
         page = PUBLIC / f"artigos/{slug}/index.html"
 
         # Rebuild once when legacy related-card thumbnails remain in the page.
-        needs_image_refresh = False
+        needs_image_refresh = (
+            slug in ORIGINAL_COVER_SLUGS
+            and not (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
+        )
         if page.exists():
             current_page = BeautifulSoup(
                 page.read_text(encoding="utf-8"),
