@@ -220,8 +220,12 @@ def normalize_cover(payload: bytes, slug: str) -> bytes:
                 # The WordPress source is an unusually wide 488x138 banner.
                 # Fill the cover canvas with a softened extension of the artwork,
                 # while keeping the complete original banner sharp and uncropped.
+                # Composite transparency over navy before resizing; converting RGBA
+                # directly to RGB would turn transparent pixels black.
+                source_backdrop = Image.new("RGBA", image.size, (5, 15, 40, 255))
+                source_backdrop.alpha_composite(image)
                 background = ImageOps.fit(
-                    image.convert("RGB"), COVER_SIZE,
+                    source_backdrop.convert("RGB"), COVER_SIZE,
                     method=Image.Resampling.LANCZOS,
                 ).filter(ImageFilter.GaussianBlur(18))
                 tint = Image.new("RGB", COVER_SIZE, (5, 15, 40))
