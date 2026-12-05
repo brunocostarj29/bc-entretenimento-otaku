@@ -274,7 +274,15 @@ def download_featured_cover(post: dict, slug: str) -> str:
     if destination.is_file():
         try:
             with Image.open(destination) as existing:
-                if existing.size == COVER_SIZE and existing.format == "PNG":
+                layout_is_current = (
+                    slug != "code-geass"
+                    or existing.info.get("cover_layout") == "blurred-fill-v1"
+                )
+                if (
+                    existing.size == COVER_SIZE
+                    and existing.format == "PNG"
+                    and layout_is_current
+                ):
                     return "/" + destination.relative_to(PUBLIC).as_posix()
         except Exception:
             pass
