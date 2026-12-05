@@ -74,6 +74,9 @@ jobs:
       - name: Sincronizar artigos novos e atualizados no WordPress
         run: python scripts/sync_wordpress.py
 
+      - name: Validar capas originais após sincronização
+        run: python -m unittest discover -s tests -v
+
       - name: Registrar arquivos sincronizados
         id: sync
         run: |
