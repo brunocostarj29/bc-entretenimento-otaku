@@ -43,6 +43,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 GTM_BODY = f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id={GTM_ID}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>'
 
+ADSENSE_HEAD = """<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7292980990333683"
+     crossorigin="anonymous"></script>"""
+
 WP_API = os.environ.get(
     "WP_API_URL",
     "https://public-api.wordpress.com/wp/v2/sites/bcentretenimentootakubr.wordpress.com/posts",
@@ -1449,6 +1452,21 @@ def install_gtm_snippet() -> None:
         )
 
         removed_ads += removed
+
+        # Install exactly one Google AdSense loader in every generated HTML page.
+        adsense_pattern = (
+            r'<script\\b'
+            r'(?=[^>]*\\bsrc\\s*=\\s*["\\\'][^"\\\']*adsbygoogle\\.js\\?client=ca-pub-7292980990333683[^"\\\']*["\\\'])'
+            r'[^>]*>\\s*</script\\s*>'
+        )
+        text = re.sub(adsense_pattern, "", text, flags=re.IGNORECASE)
+        text = re.sub(
+            r"</head\\s*>",
+            ADSENSE_HEAD + "\\n</head>",
+            text,
+            count=1,
+            flags=re.IGNORECASE,
+        )
 
         # Keep Google Tag Manager installed.
         if GTM_ID not in text:
