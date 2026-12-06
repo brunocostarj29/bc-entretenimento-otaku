@@ -1453,20 +1453,7 @@ def install_gtm_snippet() -> None:
 
         removed_ads += removed
 
-        # Install exactly one Google AdSense loader in every generated HTML page.
-        adsense_pattern = (
-            r'<script\b'
-            r'(?=[^>]*\bsrc\s*=\s*["\'][^"\']*adsbygoogle\.js\?client=ca-pub-7292980990333683[^"\']*["\'])'
-            r'[^>]*>\s*</script\s*>'
-        )
-        text = re.sub(adsense_pattern, "", text, flags=re.IGNORECASE)
-        text = re.sub(
-            r"</head\s*>",
-            ADSENSE_HEAD + "\n</head>",
-            text,
-            count=1,
-            flags=re.IGNORECASE,
-        )
+
 
         # Keep Google Tag Manager installed.
         if GTM_ID not in text:
@@ -1485,6 +1472,21 @@ def install_gtm_snippet() -> None:
                 count=1,
                 flags=re.IGNORECASE,
             )
+
+        # Install exactly one Google AdSense loader in every generated HTML page.
+        adsense_pattern = (
+            r'<script\b'
+            r'(?=[^>]*\bsrc\s*=\s*["\'][^"\']*adsbygoogle\.js\?client=ca-pub-7292980990333683[^"\']*["\'])'
+            r'[^>]*>\s*</script\s*>'
+        )
+        text = re.sub(adsense_pattern, "", text, flags=re.IGNORECASE)
+        text = re.sub(
+            r"</head\s*>",
+            ADSENSE_HEAD + "\n</head>",
+            text,
+            count=1,
+            flags=re.IGNORECASE,
+        )
 
         # Keep shared CSS and JavaScript versions updated.
         text = re.sub(
