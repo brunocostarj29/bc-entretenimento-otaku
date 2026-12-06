@@ -169,6 +169,7 @@ class EditorialAndSocialTests(unittest.TestCase):
                 updated = page.read_text(encoding="utf-8")
                 self.assertIn('/assets/css/style.css?v=7', updated)
                 self.assertIn('/assets/js/site.js?v=2', updated)
+                self.assertEqual(updated.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
                 sync_wordpress.install_gtm_snippet()
                 self.assertEqual(page.read_text(encoding="utf-8"), updated)
             finally:
