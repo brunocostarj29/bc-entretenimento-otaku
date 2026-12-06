@@ -1441,7 +1441,7 @@ def install_gtm_snippet() -> None:
             r'(?=[^>]*\bsrc\s*=\s*["\']'
             + re.escape(BAUVAL_OLD_SRC)
             + r'["\'])'
-            r'[^>]*>\s*</script\s*>'
+            r'[^>]*>\s*</script\s*>\s*'
         )
 
         text, removed = re.subn(
