@@ -179,6 +179,42 @@ class EditorialAndSocialTests(unittest.TestCase):
                 sync_wordpress.PUBLIC = original_public
 
 
+    def test_social_section_is_rendered_after_footer_navigation_and_before_copyright(self):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            page = root / "index.html"
+            page.write_text(
+                '<html><head></head><body><footer class="site-footer">'
+                '<div class="container footer-top"><nav class="footer-links">'
+                '<a href="/artigos/">Artigos</a></nav></div>'
+                '<div class="container footer-bottom">Copyright</div>'
+                '</footer></body></html>',
+                encoding="utf-8",
+            )
+            original_public = sync_wordpress.PUBLIC
+            try:
+                sync_wordpress.PUBLIC = root
+                sync_wordpress.install_gtm_snippet()
+                soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+                footer = soup.select_one(".site-footer")
+                children = [child for child in footer.children if getattr(child, "name", None)]
+                classes = [child.get("class", []) for child in children]
+                social_index = next(i for i, value in enumerate(classes) if "footer-social" in value)
+                top_index = next(i for i, value in enumerate(classes) if "footer-top" in value)
+                bottom_index = next(i for i, value in enumerate(classes) if "footer-bottom" in value)
+                self.assertLess(top_index, social_index)
+                self.assertLess(social_index, bottom_index)
+                social = footer.select_one(".footer-social")
+                self.assertEqual([a.get_text(strip=True) for a in social.select("a")], ["Facebook", "Instagram", "Threads", "X", "Reddit"])
+                self.assertEqual(len(footer.select(".footer-social")), 1)
+                sync_wordpress.install_gtm_snippet()
+                again = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+                self.assertEqual(len(again.select(".footer-social")), 1)
+            finally:
+                sync_wordpress.PUBLIC = original_public
+
     def test_article_navigation_links_adjacent_posts_and_handles_boundaries(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as directory:
