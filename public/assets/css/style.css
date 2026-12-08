@@ -237,3 +237,7 @@ nav.article-pagination > a{
     padding-top: 17px;
   }
 }
+.site-footer {
+  background: #5b0000 !important;
+  border-top: 8px solid yellow !important;
+}
