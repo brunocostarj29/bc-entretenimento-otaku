@@ -70,7 +70,7 @@ const footerBottom=siteFooter?.querySelector('.footer-bottom');
 if(siteFooter&&footerBottom&&!siteFooter.querySelector('.footer-social')){
  const social=document.createElement('div');
  social.className='footer-social';
- social.innerHTML='<div class="container footer-social__inner"><span class="footer-social__title">ACOMPANHE NAS REDES</span><nav class="footer-social__links" aria-label="Redes sociais do BC Entretenimento Otaku"><a href="https://x.com/bcpain1988" target="_blank" rel="noopener noreferrer">X</a><a href="https://bsky.app/profile/bcpain1988.bsky.social" target="_blank" rel="noopener noreferrer">Bluesky</a><a href="https://www.reddit.com/user/bcentediado1988" target="_blank" rel="noopener noreferrer">Reddit</a><a href="https://gravatar.com/brunocosta1988" target="_blank" rel="noopener noreferrer">Gravatar</a></nav></div>';
+ social.innerHTML='<div class="container footer-social__inner"><span class="footer-social__title">ACOMPANHE NAS REDES</span><nav class="footer-social__links" aria-label="Redes sociais do BC Entretenimento Otaku"><a href="https://www.facebook.com/bcentretenimentootaku" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://www.instagram.com/bc_entretenimentootaku/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.threads.com/@bc_entretenimentootaku" target="_blank" rel="noopener noreferrer">Threads</a><a href="https://x.com/bcpain_otaku" target="_blank" rel="noopener noreferrer">X</a><a href="https://www.reddit.com/user/bcpain_otaku/" target="_blank" rel="noopener noreferrer">Reddit</a></nav></div>';
  footerBottom.before(social);
 }
 
