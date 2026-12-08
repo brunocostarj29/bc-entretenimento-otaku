@@ -66,12 +66,23 @@ if(articleHeader&&!document.querySelector('.article-share')){
  articleHeader.after(share);
 }
 const siteFooter=document.querySelector('.site-footer');
-const footerBottom=siteFooter?.querySelector('.footer-bottom');
-if(siteFooter&&footerBottom&&!siteFooter.querySelector('.footer-social')){
- const social=document.createElement('div');
- social.className='footer-social';
- social.innerHTML='<div class="container footer-social__inner"><span class="footer-social__title">ACOMPANHE NAS REDES</span><nav class="footer-social__links" aria-label="Redes sociais do BC Entretenimento Otaku"><a href="https://www.facebook.com/bcentretenimentootaku" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://www.instagram.com/bc_entretenimentootaku/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.threads.com/@bc_entretenimentootaku" target="_blank" rel="noopener noreferrer">Threads</a><a href="https://x.com/bcpain_otaku" target="_blank" rel="noopener noreferrer">X</a><a href="https://www.reddit.com/user/bcpain_otaku/" target="_blank" rel="noopener noreferrer">Reddit</a></nav></div>';
- footerBottom.before(social);
+const socialLinks=[
+ ['Facebook','https://www.facebook.com/bcentretenimentootaku'],
+ ['Instagram','https://www.instagram.com/bc_entretenimentootaku/'],
+ ['Threads','https://www.threads.com/@bc_entretenimentootaku'],
+ ['X','https://x.com/bcpain_otaku'],
+ ['Reddit','https://www.reddit.com/user/bcpain_otaku/']
+];
+if(siteFooter){
+ let social=siteFooter.querySelector('.footer-social');
+ if(!social){
+  social=document.createElement('div');
+  social.className='footer-social';
+  const footerBottom=siteFooter.querySelector('.footer-bottom');
+  if(footerBottom) footerBottom.before(social);
+  else siteFooter.append(social);
+ }
+ social.innerHTML='<div class="container footer-social__inner"><span class="footer-social__title">ACOMPANHE NAS REDES</span><nav class="footer-social__links" aria-label="Redes sociais do BC Entretenimento Otaku">'+socialLinks.map(([name,url])=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+name+'</a>').join('')+'</nav></div>';
 }
 
 })();
