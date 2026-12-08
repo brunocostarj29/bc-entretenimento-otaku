@@ -59,3 +59,181 @@ nav.article-pagination > a{
 @media(max-width:520px){
   nav.article-pagination{column-gap:14px !important;padding-left:8px;padding-right:8px}
 }
+
+/* =====================================================
+   RODAPÉ EM DESTAQUE — BC ENTRETENIMENTO OTAKU
+   ===================================================== */
+
+.site-footer {
+  position: relative;
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      rgba(233, 121, 71, .13),
+      transparent 65%
+    ),
+    linear-gradient(180deg, #19151a 0%, #0b0b0f 100%);
+  border-top: 3px solid var(--accent);
+  padding: 55px 0 24px;
+}
+
+.footer-top {
+  padding-bottom: 38px;
+  gap: 40px;
+}
+
+.brand--footer .brand-image {
+  width: 54px;
+  height: 54px;
+  border: 2px solid rgba(239, 186, 88, .65);
+  box-shadow: 0 0 18px rgba(233, 121, 71, .16);
+}
+
+.brand--footer .brand-name {
+  font-size: 25px;
+}
+
+.footer-top p {
+  max-width: 390px;
+  color: #c0b5ad;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.footer-links {
+  gap: 15px 25px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #e2d8d0;
+}
+
+.footer-links a {
+  transition: color .2s, transform .2s;
+}
+
+.footer-links a:hover,
+.footer-links a:focus-visible {
+  color: var(--gold);
+  transform: translateY(-2px);
+}
+
+/* Área de redes sociais */
+
+.footer-social {
+  margin: 0 0 30px;
+  padding: 25px 28px;
+  border: 1px solid rgba(233, 121, 71, .32);
+  border-radius: 16px;
+  background: linear-gradient(
+    110deg,
+    rgba(233, 121, 71, .10),
+    rgba(239, 186, 88, .045)
+  );
+}
+
+.footer-social__inner {
+  align-items: center;
+  gap: 20px;
+}
+
+.footer-social__title {
+  margin: 0;
+  color: var(--gold);
+  font-size: 13px;
+  letter-spacing: 1.8px;
+  font-weight: 900;
+}
+
+.footer-social__links {
+  gap: 11px;
+}
+
+.footer-social__links a {
+  min-height: 42px;
+  padding: 10px 17px;
+  border-color: #625044;
+  background: #211c22;
+  color: #f5eee7;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.footer-social__links a:hover,
+.footer-social__links a:focus-visible {
+  border-color: var(--gold);
+  background: #38271f;
+  color: var(--gold);
+  transform: translateY(-2px);
+}
+
+/* Direitos autorais */
+
+.footer-bottom {
+  border-top: 1px solid rgba(255, 255, 255, .13);
+  padding-top: 21px;
+  color: #aaa09a;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* Ajustes para celulares */
+
+@media (max-width: 720px) {
+  .site-footer {
+    padding: 38px 0 20px;
+  }
+
+  .footer-top {
+    gap: 25px;
+    padding-bottom: 28px;
+  }
+
+  .brand--footer .brand-image {
+    width: 48px;
+    height: 48px;
+  }
+
+  .brand--footer .brand-name {
+    font-size: 19px;
+  }
+
+  .footer-top p {
+    font-size: 13px;
+  }
+
+  .footer-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px 18px;
+    width: 100%;
+    font-size: 13px;
+  }
+
+  .footer-social {
+    padding: 21px 17px;
+    margin-bottom: 25px;
+  }
+
+  .footer-social__inner {
+    gap: 15px;
+  }
+
+  .footer-social__title {
+    font-size: 12px;
+  }
+
+  .footer-social__links {
+    gap: 9px;
+  }
+
+  .footer-social__links a {
+    min-height: 40px;
+    padding: 9px 13px;
+    font-size: 12px;
+  }
+
+  .footer-bottom {
+    font-size: 11px;
+    padding-top: 17px;
+  }
+}
