@@ -1497,9 +1497,31 @@ def install_gtm_snippet() -> None:
 
         text = re.sub(
             r'(/assets/js/site\.js)(?:\?[^"\s>]*)?',
-            r"\1?v=2",
+            r"\1?v=3",
             text,
         )
+
+        # Render social links in HTML, after footer navigation and before copyright.
+        if 'class="footer-social"' not in text:
+            social_section = """<div class="footer-social">
+<div class="container footer-social__inner">
+<span class="footer-social__title">ACOMPANHE NAS REDES</span>
+<nav class="footer-social__links" aria-label="Redes sociais do BC Entretenimento Otaku">
+<a href="https://www.facebook.com/bcentretenimentootaku" target="_blank" rel="noopener noreferrer">Facebook</a>
+<a href="https://www.instagram.com/bc_entretenimentootaku/" target="_blank" rel="noopener noreferrer">Instagram</a>
+<a href="https://www.threads.com/@bc_entretenimentootaku" target="_blank" rel="noopener noreferrer">Threads</a>
+<a href="https://x.com/bcpain_otaku" target="_blank" rel="noopener noreferrer">X</a>
+<a href="https://www.reddit.com/user/bcpain_otaku/" target="_blank" rel="noopener noreferrer">Reddit</a>
+</nav>
+</div>
+</div>
+"""
+            text = re.sub(
+                r'(<div class="container footer-bottom">)',
+                social_section + r"\1",
+                text,
+                count=1,
+            )
 
         if text != original:
             path.write_text(
