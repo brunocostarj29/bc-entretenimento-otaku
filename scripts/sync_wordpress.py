@@ -1570,9 +1570,9 @@ def refresh_related_cover_cards() -> int:
 def update_stylesheet_cache_version() -> None:
     """Keep every generated page on the current shared stylesheet version."""
 
-    pattern = re.compile(r'(/assets/css/style\\.css\\?v=)\\d+')
+    pattern = re.compile(r'(/assets/css/style\.css\?v=)\d+')
     for page in PUBLIC.rglob("*.html"):
-        content = page.read_text(encoding="utf-8")
+        updated = pattern.sub(r"\g<1>8", content)
         updated = pattern.sub(r"\\g<1>8", content)
         if updated != content:
             page.write_text(updated, encoding="utf-8")
