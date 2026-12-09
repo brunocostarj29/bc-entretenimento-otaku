@@ -433,3 +433,18 @@ a:focus-visible,
 .button--light {
   color: #080D18 !important;
 }
+
+
+/* AJUSTES DE CORES — DESTAQUES DA PÁGINA INICIAL */
+.home-white-heading {
+  color: #FFFFFF !important;
+}
+
+/* ACERVO INDEPENDENTE: DATA AZUL-CLARO E TÍTULO BRANCO */
+.mini-item__date {
+  color: #55AEFF !important;
+}
+
+.mini-item strong {
+  color: #FFFFFF !important;
+}
