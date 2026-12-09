@@ -317,17 +317,17 @@ nav.article-pagination > a{
 }
 
 
-/* PADRAO EDITORIAL DEFINITIVO
-   Titulos, subtitulos e destaques: azul claro
-   Texto comum: branco
-   Fundo: preservar integralmente o padrao atual
+/* PADRÃO EDITORIAL — CORES DEFINITIVAS
+   Títulos, subtítulos e destaques: azul-claro (#55AEFF)
+   Texto comum, inclusive o conteúdo dos artigos: branco (#FFFFFF)
+   Fundos: preservados, sem alteração neste bloco
 */
 :root {
   --text: #FFFFFF;
   --muted: #FFFFFF;
 }
 
-/* Texto comum: branco */
+/* TEXTO COMUM: BRANCO */
 body,
 .primary-nav a,
 .hero-lead,
@@ -366,7 +366,7 @@ body,
   color: #FFFFFF !important;
 }
 
-/* Titulos e subtitulos: azul claro */
+/* TÍTULOS E SUBTÍTULOS: AZUL-CLARO */
 h1, h2, h3, h4, h5, h6,
 .kicker, .eyebrow,
 .hero-feature__text strong,
@@ -387,7 +387,7 @@ h1, h2, h3, h4, h5, h6,
   color: #55AEFF !important;
 }
 
-/* Palavras e trechos explicitamente destacados: azul claro */
+/* PALAVRAS E TRECHOS DESTACADOS: AZUL-CLARO */
 strong,
 b,
 em,
@@ -396,28 +396,34 @@ mark,
 .article-content b,
 .article-content em,
 .article-content mark,
-.article-content span.has-inline-color,
-.article-content span.has-text-color,
-.article-content p [style*="color"],
-.article-content li [style*="color"],
-.article-content blockquote [style*="color"] {
+.article-content .has-inline-color,
+.article-content .has-text-color,
+.article-content .has-accent-three-color {
   color: #55AEFF !important;
 }
 
-/* Links comuns mantêm texto branco; destaque visual no hover */
+/* Links comuns permanecem brancos; destaques dentro deles continuam azuis */
 a,
 .article-content a,
 .about-grid a:not(.button) {
-  color: #FFFFFF;
+  color: #FFFFFF !important;
+}
+.article-content a mark,
+.article-content a strong,
+.article-content a b,
+.article-content a em,
+.article-content a .has-inline-color,
+.article-content a .has-text-color {
+  color: #55AEFF !important;
 }
 a:hover,
 a:focus-visible,
 .article-content a:hover,
 .about-grid a:not(.button):hover {
-  color: #55AEFF;
+  color: #55AEFF !important;
 }
 
-/* Preservar contraste dos controles e elementos de interface */
+/* Contraste dos controles */
 .button--primary,
 .header-search button,
 .pagination a.is-current,
