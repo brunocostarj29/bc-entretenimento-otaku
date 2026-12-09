@@ -1567,6 +1567,17 @@ def refresh_related_cover_cards() -> int:
     return updated
 
 
+def update_stylesheet_cache_version() -> None:
+    """Keep every generated page on the current shared stylesheet version."""
+
+    pattern = re.compile(r'(/assets/css/style\\.css\\?v=)\\d+')
+    for page in PUBLIC.rglob("*.html"):
+        content = page.read_text(encoding="utf-8")
+        updated = pattern.sub(r"\\g<1>8", content)
+        if updated != content:
+            page.write_text(updated, encoding="utf-8")
+
+
 def import_new_posts() -> int:
     """Synchronize every published WordPress post, including existing pages."""
 
@@ -1722,6 +1733,7 @@ def import_new_posts() -> int:
 
         # Re-run after generating pages to ensure GTM and shared asset versions.
         install_gtm_snippet()
+        update_stylesheet_cache_version()
 
     else:
         print("Nenhuma alteração nova no WordPress.")
@@ -1734,6 +1746,7 @@ def import_new_posts() -> int:
             [item["slug"] for item in local_data if item.get("slug")]
         )
         install_gtm_snippet()
+        update_stylesheet_cache_version()
 
     print(f"Artigos sincronizados ou atualizados: {changed}")
     return changed
