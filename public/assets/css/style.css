@@ -281,3 +281,37 @@ nav.article-pagination > a{
 .article-tags a { border-color: #36506F; color: #8ECAFF; }
 .article-content blockquote { color: #C9DCF3; }
 .site-footer { background: radial-gradient(ellipse at 50% 0%,rgba(22,119,232,.16),transparent 65%),linear-gradient(180deg,#101B2D 0%,#080D18 100%); }
+
+/* Padronização de subtítulos e destaques editoriais nas postagens.
+   Sobrescreve cores inline herdadas do WordPress sem alterar o conteúdo. */
+.article-content h2,
+.article-content h2 *,
+.article-content h3,
+.article-content h3 *,
+.article-content h4,
+.article-content h4 * {
+  color: #55AEFF !important;
+}
+
+.article-content mark,
+.article-content mark *,
+.article-content .has-inline-color,
+.article-content .has-accent-three-color,
+.article-content .has-contrast-color,
+.article-content .has-text-color {
+  color: #55AEFF !important;
+  background-color: transparent !important;
+}
+
+.article-content p > strong:first-child,
+.article-content li > strong:first-child,
+.article-content blockquote strong {
+  color: #55AEFF !important;
+}
+
+.article-content a mark,
+.article-content a .has-inline-color,
+.article-content a .has-accent-three-color {
+  color: #55AEFF !important;
+  text-decoration-color: rgba(85,174,255,.55);
+}
