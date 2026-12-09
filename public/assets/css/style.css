@@ -317,62 +317,77 @@ nav.article-pagination > a{
 }
 
 
-/* PADRAO FINAL DE LEITURA: textos brancos e titulos/destaques azuis */
+/* PADRAO EDITORIAL DEFINITIVO
+   Titulos, subtitulos e destaques: azul claro
+   Texto comum: branco
+   Fundo: preservar integralmente o padrao atual
+*/
 :root {
   --text: #FFFFFF;
   --muted: #FFFFFF;
 }
 
-/* Texto comum branco em todas as areas do site */
+/* Texto comum: branco */
 body,
-p,
-li,
-dt,
-dd,
-figcaption,
+.primary-nav a,
+.hero-lead,
+.hero-meta,
+.hero-feature__text > span,
+.post-card .eyebrow,
+.post-card__body > p,
+.mini-item__date,
+.page-intro p,
+.pagination a,
+.breadcrumbs,
+.article-deck,
+.article-byline,
+.article-byline small,
+.article-aside a,
 .article-content,
 .article-content p,
 .article-content li,
 .article-content blockquote,
-.hero-lead,
-.page-intro p:not(.eyebrow),
-.post-card__body > p:not(.eyebrow),
-.explore-group p:not(.eyebrow),
+.article-content figcaption,
+.article-tags,
+.explore-group p,
+.explore-links a,
 .explore-cta p,
-.about-grid p:not(.eyebrow),
-.footer-top p,
-.footer-bottom,
+.about-grid p,
 .search-status,
 .not-found p,
-.article-byline,
-.article-meta,
-.hero-meta,
-.breadcrumbs,
-.article-aside a,
-.pagination a,
-.mini-item__date {
+.footer-top p,
+.footer-links,
+.footer-bottom,
+.footer-social__links a,
+.share-button,
+.article-pagination a,
+.partner-card,
+.pix-card p {
   color: #FFFFFF !important;
 }
 
-/* Titulos e subtitulos azuis */
+/* Titulos e subtitulos: azul claro */
 h1, h2, h3, h4, h5, h6,
-.hero h1,
-.page-intro h1,
-.article h1,
+.kicker, .eyebrow,
+.hero-feature__text strong,
 .section-heading h2,
 .topic-band h2,
 .post-card h3,
+.mini-item strong,
 .explore-group h2,
 .about-grid h2,
 .explore-cta h2,
 .pix-card h2,
 .article-content h2,
 .article-content h3,
-.article-content h4 {
+.article-content h4,
+.article-share__title,
+.footer-social__title,
+.aside-title {
   color: #55AEFF !important;
 }
 
-/* Palavras e trechos destacados em azul */
+/* Palavras e trechos explicitamente destacados: azul claro */
 strong,
 b,
 em,
@@ -381,20 +396,34 @@ mark,
 .article-content b,
 .article-content em,
 .article-content mark,
-.article-content .has-inline-color,
-.article-content .has-text-color,
-.article-content [style*="color"] {
+.article-content span.has-inline-color,
+.article-content span.has-text-color,
+.article-content p [style*="color"],
+.article-content li [style*="color"],
+.article-content blockquote [style*="color"] {
   color: #55AEFF !important;
 }
 
-/* Links permanecem azuis para indicar elementos clicaveis */
+/* Links comuns mantêm texto branco; destaque visual no hover */
 a,
 .article-content a,
 .about-grid a:not(.button) {
-  color: #55AEFF;
+  color: #FFFFFF;
 }
 a:hover,
 a:focus-visible,
-.article-content a:hover {
-  color: #FFFFFF;
+.article-content a:hover,
+.about-grid a:not(.button):hover {
+  color: #55AEFF;
+}
+
+/* Preservar contraste dos controles e elementos de interface */
+.button--primary,
+.header-search button,
+.pagination a.is-current,
+.pagination a:hover {
+  color: #FFFFFF !important;
+}
+.button--light {
+  color: #080D18 !important;
 }
