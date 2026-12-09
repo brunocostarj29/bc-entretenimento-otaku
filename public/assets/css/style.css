@@ -315,3 +315,86 @@ nav.article-pagination > a{
   color: #55AEFF !important;
   text-decoration-color: rgba(85,174,255,.55);
 }
+
+
+/* PADRAO FINAL DE LEITURA: textos brancos e titulos/destaques azuis */
+:root {
+  --text: #FFFFFF;
+  --muted: #FFFFFF;
+}
+
+/* Texto comum branco em todas as areas do site */
+body,
+p,
+li,
+dt,
+dd,
+figcaption,
+.article-content,
+.article-content p,
+.article-content li,
+.article-content blockquote,
+.hero-lead,
+.page-intro p:not(.eyebrow),
+.post-card__body > p:not(.eyebrow),
+.explore-group p:not(.eyebrow),
+.explore-cta p,
+.about-grid p:not(.eyebrow),
+.footer-top p,
+.footer-bottom,
+.search-status,
+.not-found p,
+.article-byline,
+.article-meta,
+.hero-meta,
+.breadcrumbs,
+.article-aside a,
+.pagination a,
+.mini-item__date {
+  color: #FFFFFF !important;
+}
+
+/* Titulos e subtitulos azuis */
+h1, h2, h3, h4, h5, h6,
+.hero h1,
+.page-intro h1,
+.article h1,
+.section-heading h2,
+.topic-band h2,
+.post-card h3,
+.explore-group h2,
+.about-grid h2,
+.explore-cta h2,
+.pix-card h2,
+.article-content h2,
+.article-content h3,
+.article-content h4 {
+  color: #55AEFF !important;
+}
+
+/* Palavras e trechos destacados em azul */
+strong,
+b,
+em,
+mark,
+.article-content strong,
+.article-content b,
+.article-content em,
+.article-content mark,
+.article-content .has-inline-color,
+.article-content .has-text-color,
+.article-content [style*="color"] {
+  color: #55AEFF !important;
+}
+
+/* Links permanecem azuis para indicar elementos clicaveis */
+a,
+.article-content a,
+.about-grid a:not(.button) {
+  color: #55AEFF;
+}
+a:hover,
+a:focus-visible,
+.article-content a:hover {
+  color: #FFFFFF;
+}
