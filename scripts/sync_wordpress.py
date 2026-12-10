@@ -40,6 +40,8 @@ GTM_BODY = f'<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=
 ADSENSE_HEAD = """<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7292980990333683"
      crossorigin="anonymous"></script>"""
 
+MONETAG_HEAD = '<script src="https://quge5.com/88/tag.min.js" data-zone="322860" async data-cfasync="false"></script>'
+
 WP_API = os.environ.get(
     "WP_API_URL",
     "https://public-api.wordpress.com/wp/v2/sites/bcentretenimentootakubr.wordpress.com/posts",
@@ -1449,6 +1451,21 @@ def install_gtm_snippet() -> None:
         text = re.sub(
             r"</head\s*>",
             ADSENSE_HEAD + "\n</head>",
+            text,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+
+        # Install exactly one Monetag zone tag in every generated HTML page.
+        monetag_pattern = (
+            r'<script\b'
+            r'(?=[^>]*\bsrc\s*=\s*["\'][^"\']*quge5\.com/88/tag\.min\.js[^"\']*["\'])'
+            r'[^>]*>\s*</script\s*>\s*'
+        )
+        text = re.sub(monetag_pattern, "", text, flags=re.IGNORECASE)
+        text = re.sub(
+            r"</head\s*>",
+            MONETAG_HEAD + "\n</head>",
             text,
             count=1,
             flags=re.IGNORECASE,
