@@ -27,12 +27,6 @@ PUBLIC = ROOT / "public"
 SITE_URL = "https://bcentretenimentootaku.com.br"
 GTM_ID = "GTM-MLBW5F4N"
 
-# Endereço antigo: usado somente para remover o script /14/.
-# Não será mais instalado nas páginas.
-BAUVAL_OLD_SRC = (
-    "https://bauval.org/14/bf9d644ab6ff413515da293edf32b5ad"
-)
-
 GTM_HEAD = f"""<script>
 (function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':
 new Date().getTime(),event:'gtm.js'}});var f=d.getElementsByTagName(s)[0],
@@ -1412,13 +1406,6 @@ def save_post_data(posts: list[dict]) -> None:
 
 
 def install_gtm_snippet() -> None:
-    """
-    Keep GTM and asset versions on every static page.
-    Remove only the old Adsterra /14/ script.
-    """
-
-    removed_ads = 0
-
     for path in PUBLIC.rglob("*.html"):
         original = path.read_text(
             encoding="utf-8"
@@ -1433,27 +1420,6 @@ def install_gtm_snippet() -> None:
             text,
         ).lstrip()
         text = "<!doctype html>\n" + text
-
-        # Remove somente o script antigo /14/.
-        # Não remove o banner /22/ nem o Smartlink.
-        old_ad_pattern = (
-            r'<script\b'
-            r'(?=[^>]*\bsrc\s*=\s*["\']'
-            + re.escape(BAUVAL_OLD_SRC)
-            + r'["\'])'
-            r'[^>]*>\s*</script\s*>\s*'
-        )
-
-        text, removed = re.subn(
-            old_ad_pattern,
-            "",
-            text,
-            flags=re.IGNORECASE,
-        )
-
-        removed_ads += removed
-
-
 
         # Keep Google Tag Manager installed.
         if GTM_ID not in text:
@@ -1529,9 +1495,6 @@ def install_gtm_snippet() -> None:
                 encoding="utf-8",
             )
 
-    print(
-        f"Scripts antigos da Adsterra /14/ removidos: {removed_ads}"
-    )
 
 
 def refresh_related_cover_cards() -> int:
