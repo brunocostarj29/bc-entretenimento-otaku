@@ -17,8 +17,8 @@ class EditorialAndSocialTests(unittest.TestCase):
         )
         featured = sync_wordpress.featured_data_from_archive(archive)
         self.assertIsNotNone(featured)
-        self.assertEqual(featured["href"], "/artigos/code-geass/")
-        self.assertIn("Code Geass", featured["title"])
+        self.assertEqual(featured["href"], "/artigos/hajime-no-ippo/")
+        self.assertIn("Hajime no Ippo", featured["title"])
 
     def test_archive_rebuilder_includes_every_article_in_search_index(self):
         from tempfile import TemporaryDirectory
