@@ -290,7 +290,7 @@ class EditorialAndSocialTests(unittest.TestCase):
 
 
     def test_sensitive_anime_articles_use_neutral_cover_art_and_editorial_copy(self):
-        for slug in ("ikkitousen-battle-vixens", "mato-seihei-no-slave"):
+        for slug in ("ikkitousen-battle-vixens", "mato-seihei-no-slave", "bastard-ankoku-no-hakaishin"):
             asset = sync_wordpress.cover_asset_path(slug)
             self.assertEqual(asset, f"/assets/images/editorial/{slug}-2.svg")
             self.assertTrue((ROOT / "public" / asset.lstrip("/")).is_file())
@@ -309,6 +309,18 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertNotIn("ecchi", reviewed.casefold())
         self.assertIn("O tom visual e o humor da série", reviewed)
         self.assertEqual(reviewed.count("<figure"), 1)
+
+        bastard_source = (
+            '<p>Vale a pena? O humor grosseiro, a sexualização e a violência podem afastar parte do público.</p>'
+            '<p>O conteúdo adulto merece ser mencionado antes de começar. A série inclui nudez e piadas grosseiras.</p>'
+        )
+        bastard_reviewed = sync_wordpress.apply_ad_sense_editorial_review(
+            bastard_source,
+            "bastard-ankoku-no-hakaishin",
+        )
+        self.assertNotIn("nudez", bastard_reviewed.casefold())
+        self.assertNotIn("sexualização", bastard_reviewed.casefold())
+        self.assertIn("humor de teor adulto", bastard_reviewed.casefold())
 
 if __name__ == "__main__":
     unittest.main()

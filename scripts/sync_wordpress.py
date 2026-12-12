@@ -230,6 +230,7 @@ def normalize_cover(payload: bytes, slug: str) -> bytes:
 AD_SENSITIVE_ARTICLE_SLUGS = {
     "ikkitousen-battle-vixens",
     "mato-seihei-no-slave",
+    "bastard-ankoku-no-hakaishin",
 }
 
 
@@ -515,6 +516,18 @@ def apply_ad_sense_editorial_review(content: str, slug: str) -> str:
                     "A série combina ação, fantasia e comédia com um tom visual bastante particular, que pode dividir opiniões.",
                 )
 
+        elif slug == "bastard-ankoku-no-hakaishin":
+            if "vale a pena?" in lowered and ("sexualização" in lowered or "sexualizacao" in lowered):
+                replace_text(
+                    element,
+                    "Vale a pena? Para mim, BASTARD!! funciona melhor quando abraça sem vergonha o próprio excesso: magia de escala absurda, um protagonista que entra em cena como se já tivesse vencido e referências ao heavy metal espalhadas pelo mundo. A personalidade de Dark Schneider e o ritmo imprevisível dão ao anime uma energia muito particular. Em compensação, o humor de teor adulto e a violência podem soar datados ou incômodos; a trama também nem sempre dá a todos os personagens o espaço que promete. Recomendo a quem procura fantasia de tom adulto e aceita esse pacote completo — vale experimentar alguns episódios antes de decidir.",
+                )
+            elif "nudez" in lowered or "o conteúdo adulto merece ser mencionado" in lowered:
+                replace_text(
+                    element,
+                    "A série apresenta violência intensa, humor de teor adulto e situações provocativas que podem não agradar a todos os espectadores. A classificação indicativa varia conforme o país e a plataforma.",
+                )
+
     # Remove old tag links that would keep surfacing the article as sexual-content material.
     for anchor in soup.find_all("a"):
         if anchor.get_text(" ", strip=True).casefold() in {"fanservice", "ecchi"}:
@@ -583,6 +596,7 @@ def make_post_data(post: dict, published: datetime) -> dict:
     image_alt = {
         "ikkitousen-battle-vixens": "Ilustração editorial abstrata de Ikkitōsen, com formas geométricas que remetem às artes marciais e à mitologia.",
         "mato-seihei-no-slave": "Ilustração editorial abstrata de Mato Seihei no Slave, com formas geométricas que remetem à fantasia e às batalhas.",
+        "bastard-ankoku-no-hakaishin": "Ilustração editorial abstrata de BASTARD!!, com formas geométricas que remetem à fantasia sombria e ao heavy metal.",
     }.get(slug, title)
 
     return {
