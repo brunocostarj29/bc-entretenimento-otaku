@@ -1030,24 +1030,19 @@ def rebuild_archives(
     page_two = PUBLIC / "artigos/pagina/2/index.html"
     page_three = PUBLIC / "artigos/pagina/3/index.html"
 
-    templates = [
-        BeautifulSoup(
-            first.read_text(encoding="utf-8"),
-            "html.parser",
-        )
-    ]
+    def read_archive_template(path: Path) -> BeautifulSoup:
+        # Older generated archives contained the literal two-character sequence \\n.
+        # Strip that artifact before parsing so it cannot be re-emitted.
+        markup = path.read_text(encoding="utf-8").replace("\\n", "")
+        return BeautifulSoup(markup, "html.parser")
+
+    templates = [read_archive_template(first)]
 
     for page in (page_two, page_three):
         templates.append(
-            BeautifulSoup(
-                page.read_text(encoding="utf-8"),
-                "html.parser",
-            )
+            read_archive_template(page)
             if page.exists()
-            else BeautifulSoup(
-                first.read_text(encoding="utf-8"),
-                "html.parser",
-            )
+            else read_archive_template(first)
         )
 
     if all_posts is not None:

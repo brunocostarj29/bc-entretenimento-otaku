@@ -65,6 +65,23 @@ class EditorialAndSocialTests(unittest.TestCase):
                             found.add(parts[1])
 
                 self.assertSetEqual(found, expected)
+
+                for archive_path in archive_paths:
+                    archive_html = archive_path.read_text(encoding="utf-8")
+                    self.assertNotIn("\\n", archive_html)
+
+                page_four = BeautifulSoup(
+                    (root / "artigos/pagina/4/index.html").read_text(encoding="utf-8"),
+                    "html.parser",
+                )
+                self.assertEqual(
+                    page_four.title.get_text(strip=True),
+                    "Artigos — Página 4 — BC Entretenimento Otaku",
+                )
+                self.assertEqual(
+                    page_four.select_one('link[rel="canonical"]')["href"],
+                    "https://bcentretenimentootaku.com.br/artigos/pagina/4/",
+                )
             finally:
                 sync_wordpress.PUBLIC = original_public
 
