@@ -646,7 +646,7 @@ def make_post_data(post: dict, published: datetime) -> dict:
         "ikkitousen-battle-vixens": "Ilustração editorial abstrata de Ikkitōsen, com formas geométricas que remetem às artes marciais e à mitologia.",
         "mato-seihei-no-slave": "Ilustração editorial abstrata de Mato Seihei no Slave, com formas geométricas que remetem à fantasia e às batalhas.",
         "bastard-ankoku-no-hakaishin": "Ilustração editorial abstrata de BASTARD!!, com formas geométricas que remetem à fantasia sombria e ao heavy metal.",
-        "hajime-no-ippo": "Ippo Makunouchi em posição de luta com outros boxeadores ao fundo.",
+        "hajime-no-ippo": "Ippo Makunouchi em posição de luta, com outros boxeadores ao fundo.",
     }.get(slug, title)
 
     return {
