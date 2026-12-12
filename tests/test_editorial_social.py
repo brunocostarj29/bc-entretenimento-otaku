@@ -10,6 +10,7 @@ import sync_wordpress
 
 
 class EditorialAndSocialTests(unittest.TestCase):
+    # The homepage test runs against the pre-sync archive; sync promotes the newest post afterwards.
     def test_homepage_feature_uses_the_first_article_in_sorted_archive(self):
         archive = BeautifulSoup(
             (ROOT / "public/artigos/index.html").read_text(encoding="utf-8"),
