@@ -155,7 +155,7 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertIn("www.reddit.com/submit", js)
 
 
-    def test_hajime_editorial_review_keeps_only_featured_image_outside_content(self):
+    def test_hajime_editorial_review_preserves_article_images_and_featured_cover_is_separate(self):
         source = (
             '<h2><mark style="color:#ff0">História e personagens</mark></h2>'
             '<p>Veja a <a href="https://www.crunchyroll.com/pt-br/series/example">plataforma oficial</a>. '
@@ -163,8 +163,9 @@ class EditorialAndSocialTests(unittest.TestCase):
             '<figure><img src="https://example.com/inline.jpg" alt=""></figure>'
         )
         reviewed = sync_wordpress.apply_hajime_editorial_review(source)
-        self.assertNotIn("<img", reviewed)
-        self.assertNotIn("<figure", reviewed)
+        self.assertIn("<img", reviewed)
+        self.assertIn("<figure", reviewed)
+        self.assertIn("inline.jpg", reviewed)
         self.assertNotIn("<mark", reviewed)
         self.assertIn("<h2>História e personagens</h2>", reviewed)
         self.assertIn("crunchyroll.com", reviewed)
