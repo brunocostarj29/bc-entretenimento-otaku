@@ -17,8 +17,8 @@ class EditorialAndSocialTests(unittest.TestCase):
         )
         featured = sync_wordpress.featured_data_from_archive(archive)
         self.assertIsNotNone(featured)
-        self.assertEqual(featured["href"], "/artigos/code-geass/")
-        self.assertIn("Code Geass", featured["title"])
+        self.assertEqual(featured["href"], "/artigos/hajime-no-ippo/")
+        self.assertIn("Hajime no Ippo", featured["title"])
 
     def test_archive_rebuilder_includes_every_article_in_search_index(self):
         from tempfile import TemporaryDirectory
@@ -153,6 +153,21 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertIn("www.facebook.com/sharer/sharer.php", js)
         self.assertIn("www.reddit.com/submit", js)
 
+
+    def test_hajime_editorial_review_keeps_only_featured_image_outside_content(self):
+        source = (
+            '<h2><mark style="color:#ff0">História e personagens</mark></h2>'
+            '<p>Veja a <a href="https://www.crunchyroll.com/pt-br/series/example">plataforma oficial</a>. '
+            '<a href="https://criticalhits.com.br/referencia">Referência externa</a>.</p>'
+            '<figure><img src="https://example.com/inline.jpg" alt=""></figure>'
+        )
+        reviewed = sync_wordpress.apply_hajime_editorial_review(source)
+        self.assertNotIn("<img", reviewed)
+        self.assertNotIn("<figure", reviewed)
+        self.assertNotIn("<mark", reviewed)
+        self.assertIn("<h2>História e personagens</h2>", reviewed)
+        self.assertIn("crunchyroll.com", reviewed)
+        self.assertNotIn("criticalhits.com.br", reviewed)
 
     def test_normalize_content_cleans_untrusted_and_legacy_links(self):
         source = (
