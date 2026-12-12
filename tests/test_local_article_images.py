@@ -88,13 +88,25 @@ class LocalArticleImagesTests(unittest.TestCase):
 
         for post in posts:
             slug = post["slug"]
-            cover_filename = "hajime-no-ippo-20261212.png" if slug == "hajime-no-ippo" else f"{slug}.png"
-            png_cover = f"/assets/images/covers/{cover_filename}"
+            cover_filenames = (
+                ["hajime-no-ippo-20261212.png", "hajime-no-ippo.png"]
+                if slug == "hajime-no-ippo"
+                else [f"{slug}.png"]
+            )
+            available_cover = next(
+                (
+                    f"/assets/images/covers/{filename}"
+                    for filename in cover_filenames
+                    if (ROOT / "public" / "assets" / "images" / "covers" / filename).is_file()
+                    and (ROOT / "public" / "assets" / "images" / "covers" / filename).stat().st_size > 4096
+                ),
+                None,
+            )
             expected = (
                 f"/assets/images/editorial/{slug}-2.svg"
                 if slug in {"ikkitousen-battle-vixens", "mato-seihei-no-slave", "bastard-ankoku-no-hakaishin"}
-                else png_cover
-                if (ROOT / "public" / png_cover.lstrip("/")).is_file()
+                else available_cover
+                if available_cover
                 else "/assets/images/mkr-capa.svg"
                 if slug == "magic-knight-rayearth"
                 else f"/assets/images/editorial/{slug}-1.svg"
