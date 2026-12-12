@@ -12,10 +12,16 @@ WORKFLOW = ROOT / ".github/workflows/sync-wordpress.yml"
 
 
 class LocalArticleImagesTests(unittest.TestCase):
-    def test_all_five_article_images_use_existing_local_assets(self):
+    def test_rayearth_keeps_only_wordpress_images_as_local_assets(self):
         soup = BeautifulSoup(ARTICLE.read_text(encoding="utf-8"), "html.parser")
         images = soup.select(".article-content img")
-        self.assertEqual(len(images), 7, "O artigo deve manter as cinco imagens originais e as duas imagens editoriais sincronizadas.")
+        self.assertGreater(len(images), 0, "O artigo deve preservar as imagens que existem no WordPress.")
+        for image in images:
+            self.assertRegex(
+                image.get("src", ""),
+                r"^/assets/images/editorial/magic-knight-rayearth-wp-",
+                "Imagens internas devem ser cópias locais de arquivos do WordPress.",
+            )
 
         for image in images:
             for attribute in ("src", "data-orig-file", "data-large-file"):
@@ -88,11 +94,7 @@ class LocalArticleImagesTests(unittest.TestCase):
 
         for post in posts:
             slug = post["slug"]
-            cover_filenames = (
-                ["hajime-no-ippo-20261212.png", "hajime-no-ippo.png"]
-                if slug == "hajime-no-ippo"
-                else [f"{slug}.png"]
-            )
+            cover_filenames = [f"{slug}.png"]
             available_cover = next(
                 (
                     f"/assets/images/covers/{filename}"
@@ -102,15 +104,7 @@ class LocalArticleImagesTests(unittest.TestCase):
                 ),
                 None,
             )
-            expected = (
-                f"/assets/images/editorial/{slug}-2.svg"
-                if slug in {"ikkitousen-battle-vixens", "mato-seihei-no-slave", "bastard-ankoku-no-hakaishin"}
-                else available_cover
-                if available_cover
-                else "/assets/images/mkr-capa.svg"
-                if slug == "magic-knight-rayearth"
-                else f"/assets/images/editorial/{slug}-1.svg"
-            )
+            expected = available_cover or "/assets/images/placeholder.svg"
             self.assertEqual(post["hero_local"], expected, f"Capa incorreta associada a {slug}.")
             self.assertTrue((ROOT / "public" / expected.lstrip("/")).is_file(), f"Arquivo de capa ausente: {expected}")
 
