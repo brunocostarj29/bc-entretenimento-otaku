@@ -394,6 +394,31 @@ def normalize_content(content: str) -> str:
                 if target:
                     anchor["href"] = f"/artigos/{target}/"
 
+    # Keep article images only when their source is WordPress media.
+    for image in list(soup.find_all("img")):
+        source = str(image.get("src", "")).strip()
+        parsed_image = urllib.parse.urlsplit(source)
+        image_host = (parsed_image.hostname or "").lower()
+        wordpress_image = (
+            image_host == "bcentretenimentootakubr.wordpress.com"
+            or image_host.endswith(".wordpress.com")
+            or image_host == "wp.com"
+            or image_host.endswith(".wp.com")
+            or (
+                image_host in {"bcentretenimentootaku.com.br", "www.bcentretenimentootaku.com.br"}
+                and parsed_image.path.startswith("/wp-content/uploads/")
+            )
+            or (not image_host and parsed_image.path.startswith("/wp-content/uploads/"))
+        )
+        if not wordpress_image:
+            figure = image.find_parent("figure")
+            if figure:
+                figure.decompose()
+            else:
+                image.decompose()
+        elif not image_host and parsed_image.path.startswith("/wp-content/uploads/"):
+            image["src"] = "https://bcentretenimentootakubr.wordpress.com" + parsed_image.path
+
     # Remove references that point visitors to unofficial streaming catalogs.
     for paragraph in soup.find_all(["p", "li"]):
         if re.search(
@@ -626,12 +651,17 @@ def make_post_data(post: dict, published: datetime) -> dict:
         ]
 
     image = download_featured_cover(post, slug)
-    image_alt = {
-        "ikkitousen-battle-vixens": "Ilustração editorial abstrata de Ikkitōsen, com formas geométricas que remetem às artes marciais e à mitologia.",
-        "mato-seihei-no-slave": "Ilustração editorial abstrata de Mato Seihei no Slave, com formas geométricas que remetem à fantasia e às batalhas.",
-        "bastard-ankoku-no-hakaishin": "Ilustração editorial abstrata de BASTARD!!, com formas geométricas que remetem à fantasia sombria e ao heavy metal.",
-        "hajime-no-ippo": "Ippo Makunouchi em posição de luta, com outros boxeadores ao fundo.",
-    }.get(slug, title)
+    featured_media = (
+        post.get("_embedded", {}).get("wp:featuredmedia", [])
+        if isinstance(post.get("_embedded", {}), dict)
+        else []
+    )
+    wordpress_alt = (
+        str(featured_media[0].get("alt_text", "")).strip()
+        if featured_media and isinstance(featured_media[0], dict)
+        else ""
+    )
+    image_alt = wordpress_alt or title
 
     return {
         "slug": slug,
