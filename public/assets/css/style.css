@@ -448,3 +448,61 @@ a:focus-visible,
 .mini-item strong {
   color: #FFFFFF !important;
 }
+
+
+/* AJUSTE DE HIERARQUIA VISUAL — MENOS AZUL NOS TÍTULOS DE SEÇÃO
+   Rótulos editoriais permanecem azuis; títulos principais ficam brancos.
+   Nos artigos, metadados ficam brancos e o título recebe azul mais suave.
+*/
+:root {
+  --editorial-blue: #55AEFF;
+  --article-title-blue: #8CCBFF;
+}
+
+/* Página inicial e cabeçalhos de seção */
+.section-heading h2,
+.topic-band h2,
+.home-white-heading {
+  color: #FFFFFF !important;
+}
+
+/* Listagem do acervo: rótulo azul e total de publicações branco */
+.archive-section .section-heading .eyebrow {
+  color: var(--editorial-blue) !important;
+}
+.archive-section .section-heading h2 {
+  color: #FFFFFF !important;
+}
+
+/* Cabeçalho de cada artigo: metadados brancos e título azul mais claro */
+.article-header > .eyebrow {
+  color: #FFFFFF !important;
+}
+.article-header h1 {
+  color: var(--article-title-blue) !important;
+}
+
+/* Mantém os destaques editoriais internos em azul claro, sem azul elétrico */
+.article-content h2,
+.article-content h2 *,
+.article-content h3,
+.article-content h3 *,
+.article-content h4,
+.article-content h4 *,
+.article-content mark,
+.article-content mark *,
+.article-content strong,
+.article-content b,
+.article-content em,
+.article-content .has-inline-color,
+.article-content .has-text-color,
+.article-content .has-accent-three-color {
+  color: var(--editorial-blue) !important;
+}
+
+/* Dados auxiliares e textos de leitura permanecem brancos */
+.article-header .article-byline,
+.article-header .article-byline small,
+.article-header .article-deck {
+  color: #FFFFFF !important;
+}
