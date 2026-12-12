@@ -88,7 +88,7 @@ class LocalArticleImagesTests(unittest.TestCase):
 
         for post in posts:
             slug = post["slug"]
-            cover_filename = "hajime-no-ippo-20261212.png" if slug == "hajime-no-ippo" else f"{slug}.png"
+            cover_filename = f"{slug}.png"
             png_cover = f"/assets/images/covers/{cover_filename}"
             expected = (
                 f"/assets/images/editorial/{slug}-2.svg"
