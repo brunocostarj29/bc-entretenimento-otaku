@@ -267,7 +267,8 @@ def download_featured_cover(post: dict, slug: str) -> str:
                     or existing.info.get("cover_source") == "wordpress-featured-media-v1"
                 )
                 if (
-                    existing.size == COVER_SIZE
+                    slug != "hajime-no-ippo"
+                    and existing.size == COVER_SIZE
                     and existing.format == "PNG"
                     and source_is_current
                 ):
