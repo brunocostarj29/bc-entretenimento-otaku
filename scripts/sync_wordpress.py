@@ -236,58 +236,42 @@ AD_SENSITIVE_ARTICLE_SLUGS = {
 
 
 def cover_asset_path(slug: str) -> str:
-    """Use neutral original editorial artwork for pages with suggestive source themes."""
-    if slug in AD_SENSITIVE_ARTICLE_SLUGS:
-        return f"/assets/images/editorial/{slug}-2.svg"
-
-    filename = "hajime-no-ippo-20261212.png" if slug == "hajime-no-ippo" else f"{slug}.png"
+    """Return only a locally stored copy of a WordPress cover; never editorial substitute art."""
+    filename = f"{slug}.png"
     png = PUBLIC / "assets/images/covers" / filename
     if png.is_file() and png.stat().st_size > 4096:
         return "/" + png.relative_to(PUBLIC).as_posix()
-
-    if slug == "magic-knight-rayearth":
-        return "/assets/images/mkr-capa.svg"
-
-    return f"/assets/images/editorial/{slug}-1.svg"
+    return "/assets/images/placeholder.svg"
 
 
 def download_featured_cover(post: dict, slug: str) -> str:
-    """Download and normalize approved WordPress featured images as local assets."""
-    if slug in AD_SENSITIVE_ARTICLE_SLUGS:
-        return cover_asset_path(slug)
-
-    if slug not in ORIGINAL_COVER_SLUGS:
-        return cover_asset_path(slug)
-
-    filename = "hajime-no-ippo-20261212.png" if slug == "hajime-no-ippo" else f"{slug}.png"
-    destination = PUBLIC / "assets/images/covers" / filename
-    if destination.is_file():
-        try:
-            with Image.open(destination) as existing:
-                source_is_current = (
-                    slug != "code-geass"
-                    or existing.info.get("cover_source") == "wordpress-featured-media-v1"
-                )
-                if (
-                    slug != "hajime-no-ippo"
-                    and existing.size == COVER_SIZE
-                    and existing.format == "PNG"
-                    and source_is_current
-                ):
-                    return "/" + destination.relative_to(PUBLIC).as_posix()
-        except Exception:
-            pass
-
+    """Always refresh the article cover from its original WordPress media URL."""
     embedded = post.get("_embedded", {})
     media = embedded.get("wp:featuredmedia", []) if isinstance(embedded, dict) else []
     source = media[0].get("source_url") if media and isinstance(media[0], dict) else None
 
     if not source:
-        raise RuntimeError(f"Imagem destacada do WordPress ausente para {slug}.")
+        content_html = post.get("content", {}).get("rendered", "")
+        image = BeautifulSoup(content_html, "html.parser").find("img", src=True)
+        source = image.get("src") if image else None
+
+    if not source:
+        print(f"WordPress sem imagem destacada ou imagem interna para {slug}; usando placeholder neutro.")
+        return "/assets/images/placeholder.svg"
 
     parsed = urllib.parse.urlsplit(str(source))
-    if parsed.scheme != "https" or parsed.hostname != "bcentretenimentootakubr.wordpress.com":
-        raise RuntimeError(f"Origem inesperada para a capa de {slug}: {source}")
+    host = (parsed.hostname or "").lower()
+    is_wordpress_media = (
+        parsed.scheme == "https"
+        and (
+            host == "bcentretenimentootakubr.wordpress.com"
+            or host.endswith(".wordpress.com")
+            or host == "wp.com"
+            or host.endswith(".wp.com")
+        )
+    )
+    if not is_wordpress_media:
+        raise RuntimeError(f"Origem de imagem não reconhecida como WordPress para {slug}: {source}")
 
     request = urllib.request.Request(
         str(source),
@@ -300,8 +284,10 @@ def download_featured_cover(post: dict, slug: str) -> str:
         raise RuntimeError(f"Arquivo de capa muito grande para {slug}.")
 
     normalized = normalize_cover(payload, slug)
+    destination = PUBLIC / "assets/images/covers" / f"{slug}.png"
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(normalized)
+    print(f"Capa WordPress atualizada: {slug} <- {host}")
     return "/" + destination.relative_to(PUBLIC).as_posix()
 
 
@@ -827,15 +813,6 @@ def article_html(post: dict, template: str) -> str:
         tags_block = body.select_one(".article-tags")
         end_block = body.select_one(".article-end")
 
-        # Preserve the five original local editorial illustrations in Rayearth.
-        preserved_editorial_figures = []
-        if slug == "magic-knight-rayearth":
-            for figure in body.select("figure"):
-                image_tag = figure.find("img", src=True)
-                image_src = str(image_tag.get("src", "")) if image_tag else ""
-                if image_src.startswith("/assets/images/") and not image_src.startswith("/assets/images/covers/"):
-                    preserved_editorial_figures.append(str(figure))
-
         for child in list(body.contents):
             if child is not tags_block and child is not end_block:
                 child.extract()
@@ -852,15 +829,6 @@ def article_html(post: dict, template: str) -> str:
                 anchor.insert_before(child)
             else:
                 body.append(child)
-
-        for preserved_figure in preserved_editorial_figures:
-            preserved = BeautifulSoup(preserved_figure, "html.parser")
-            figure = preserved.find("figure")
-            if figure:
-                if anchor:
-                    anchor.insert_before(figure)
-                else:
-                    body.append(figure)
 
         if tags_block:
             tags_block.clear()
@@ -1859,18 +1827,10 @@ def import_new_posts() -> int:
         page = PUBLIC / f"artigos/{slug}/index.html"
 
         # Rebuild once when legacy related-card thumbnails remain in the page.
-        needs_image_refresh = (
-            slug in ORIGINAL_COVER_SLUGS
-            and (
-                not (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
-                or (PUBLIC / "assets/images/covers" / f"{slug}.png").is_file()
-                and Image.open(PUBLIC / "assets/images/covers" / f"{slug}.png").size != COVER_SIZE
-                or (
-                    slug == "code-geass"
-                    and Image.open(PUBLIC / "assets/images/covers" / f"{slug}.png").info.get("cover_source") != "wordpress-featured-media-v1"
-                )
-            )
-        )
+        # Refresh every published article against the current WordPress source.
+        # This deliberately bypasses local modification-time caching so changed
+        # WordPress covers and inline images are not silently left stale.
+        needs_image_refresh = True
         if page.exists():
             current_page = BeautifulSoup(
                 page.read_text(encoding="utf-8"),
