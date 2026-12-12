@@ -547,6 +547,52 @@ def apply_ad_sense_editorial_review(content: str, slug: str) -> str:
     return soup.decode_contents().strip()
 
 
+
+def apply_hajime_editorial_review(content: str) -> str:
+    """Clean Hajime no Ippo article markup while preserving its featured cover."""
+    soup = BeautifulSoup(content or "", "html.parser")
+
+    # The article page receives its featured cover from the template. Remove
+    # embedded images so only that approved cover remains on the page.
+    for figure in soup.find_all("figure"):
+        if figure.find("img"):
+            figure.decompose()
+    for image in soup.find_all("img"):
+        image.decompose()
+
+    # Remove WordPress inline color overrides and retain semantic heading styles.
+    for mark in soup.find_all("mark"):
+        mark.unwrap()
+
+    # Keep internal links and official viewing platforms; unwrap unrelated
+    # third-party references that are not necessary to the editorial review.
+    trusted_hosts = {
+        "bcentretenimentootaku.com.br",
+        "www.bcentretenimentootaku.com.br",
+        "bcentretenimentootakubr.wordpress.com",
+        "www.crunchyroll.com",
+        "crunchyroll.com",
+        "www.primevideo.com",
+        "primevideo.com",
+        "tv.apple.com",
+    }
+    for anchor in list(soup.find_all("a", href=True)):
+        host = (urllib.parse.urlsplit(str(anchor.get("href", ""))).hostname or "").lower()
+        if host not in trusted_hosts:
+            anchor.unwrap()
+
+    # Fix small editorial inconsistencies and remove empty remnants.
+    for paragraph in soup.find_all("p"):
+        text = paragraph.get_text(" ", strip=True)
+        if "Veja também:" in text and not paragraph.find("a", href=True):
+            paragraph.decompose()
+            continue
+        if not text and not paragraph.find(["img", "video", "iframe"]):
+            paragraph.decompose()
+
+    return soup.decode_contents().strip()
+
+
 def make_post_data(post: dict, published: datetime) -> dict:
     title = rendered_text(
         post.get("title", {}).get("rendered", "")
@@ -586,6 +632,8 @@ def make_post_data(post: dict, published: datetime) -> dict:
         )
 
     content = apply_ad_sense_editorial_review(content, slug)
+    if slug == "hajime-no-ippo":
+        content = apply_hajime_editorial_review(content)
     tags = wp_terms(post)
     if slug in AD_SENSITIVE_ARTICLE_SLUGS:
         tags = [
