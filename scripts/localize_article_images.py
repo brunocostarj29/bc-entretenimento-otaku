@@ -56,9 +56,13 @@ def localize_page(page: Path) -> int:
             continue
         parsed = urllib.parse.urlsplit(source)
         host = (parsed.hostname or "").lower()
-        if parsed.scheme not in {"http", "https"} or host not in WP_HOSTS:
+        own_site_hosts = {"bcentretenimentootaku.com.br", "www.bcentretenimentootaku.com.br"}
+        is_wordpress_media = host in WP_HOSTS or (
+            host in own_site_hosts and parsed.path.startswith("/wp-content/uploads/")
+        )
+        if parsed.scheme not in {"http", "https"} or not is_wordpress_media:
             # Local assets already on the site's own domain become relative paths.
-            if host in {"bcentretenimentootaku.com.br", "www.bcentretenimentootaku.com.br"}:
+            if host in own_site_hosts:
                 local_path = urllib.parse.unquote(parsed.path)
                 if local_path.startswith("/assets/") and (PUBLIC / local_path.lstrip("/")).is_file():
                     image["src"] = local_path
