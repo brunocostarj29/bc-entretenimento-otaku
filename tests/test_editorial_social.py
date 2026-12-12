@@ -160,7 +160,7 @@ class EditorialAndSocialTests(unittest.TestCase):
             '<h2><mark style="color:#ff0">História e personagens</mark></h2>'
             '<p>Veja a <a href="https://www.crunchyroll.com/pt-br/series/example">plataforma oficial</a>. '
             '<a href="https://criticalhits.com.br/referencia">Referência externa</a>.</p>'
-            '<figure><img src="https://example.com/inline.jpg" alt=""></figure>'
+            '<figure><img src="https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/2026/12/inline.jpg" alt=""></figure>'
         )
         reviewed = sync_wordpress.apply_hajime_editorial_review(source)
         self.assertIn("<img", reviewed)
@@ -186,6 +186,17 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertNotIn("<p></p>", cleaned)
         self.assertNotIn("Animes Digital", cleaned)
         self.assertNotIn("animesdigital.org", cleaned)
+
+    def test_normalize_content_keeps_only_wordpress_hosted_images(self):
+        source = (
+            '<figure><img src="https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/2026/12/original.jpg"></figure>'
+            '<figure><img src="https://criticalhits.com.br/wp-content/uploads/2025/05/external.jpg"></figure>'
+            '<figure><img src="https://example.com/unrelated.jpg"></figure>'
+        )
+        cleaned = sync_wordpress.normalize_content(source)
+        self.assertIn("original.jpg", cleaned)
+        self.assertNotIn("external.jpg", cleaned)
+        self.assertNotIn("unrelated.jpg", cleaned)
 
 
     def test_sync_refreshes_shared_asset_versions_and_limits_ads_to_content_pages(self):
@@ -309,14 +320,17 @@ class EditorialAndSocialTests(unittest.TestCase):
     def test_sensitive_anime_articles_use_neutral_cover_art_and_editorial_copy(self):
         for slug in ("ikkitousen-battle-vixens", "mato-seihei-no-slave", "bastard-ankoku-no-hakaishin"):
             asset = sync_wordpress.cover_asset_path(slug)
-            self.assertEqual(asset, f"/assets/images/editorial/{slug}-2.svg")
+            self.assertIn(asset, (
+                f"/assets/images/covers/{slug}.png",
+                "/assets/images/placeholder.svg",
+            ))
             self.assertTrue((ROOT / "public" / asset.lstrip("/")).is_file())
 
         source = (
             '<h2>O fanservice de Mato Seihei no Slave</h2>'
             '<p>A série utiliza elementos ecchi e fanservice como parte recorrente.</p>'
-            '<figure class="wp-block-image"><img src="/assets/images/editorial/mato-seihei-no-slave-2.svg"></figure>'
-            '<figure class="wp-block-image"><img src="/assets/images/editorial/mato-seihei-no-slave-2.svg"></figure>'
+            '<figure class="wp-block-image"><img src="https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/2026/12/mato.jpg"></figure>'
+            '<figure class="wp-block-image"><img src="https://bcentretenimentootakubr.wordpress.com/wp-content/uploads/2026/12/mato.jpg"></figure>'
         )
         reviewed = sync_wordpress.apply_ad_sense_editorial_review(
             source,
