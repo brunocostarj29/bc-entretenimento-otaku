@@ -832,6 +832,15 @@ def article_html(post: dict, template: str) -> str:
         tags_block = body.select_one(".article-tags")
         end_block = body.select_one(".article-end")
 
+        # Preserve the five original local editorial illustrations in Rayearth.
+        preserved_editorial_figures = []
+        if slug == "magic-knight-rayearth":
+            for figure in body.select("figure"):
+                image_tag = figure.find("img", src=True)
+                image_src = str(image_tag.get("src", "")) if image_tag else ""
+                if image_src.startswith("/assets/images/") and not image_src.startswith("/assets/images/covers/"):
+                    preserved_editorial_figures.append(str(figure))
+
         for child in list(body.contents):
             if child is not tags_block and child is not end_block:
                 child.extract()
@@ -848,6 +857,15 @@ def article_html(post: dict, template: str) -> str:
                 anchor.insert_before(child)
             else:
                 body.append(child)
+
+        for preserved_figure in preserved_editorial_figures:
+            preserved = BeautifulSoup(preserved_figure, "html.parser")
+            figure = preserved.find("figure")
+            if figure:
+                if anchor:
+                    anchor.insert_before(figure)
+                else:
+                    body.append(figure)
 
         if tags_block:
             tags_block.clear()
