@@ -73,7 +73,19 @@ def localize_page(page: Path) -> int:
         destination = PUBLIC / "assets" / "images" / "editorial" / f"{slug}-wp-{filename}"
         local_path = "/" + destination.relative_to(PUBLIC).as_posix()
         if not destination.is_file() or destination.stat().st_size == 0:
-            download_image(source, destination)
+            # Pages does not serve WordPress uploads from the custom domain.
+            # Restore the original WordPress.com media host before downloading.
+            download_source = source
+            if host in own_site_hosts and parsed.path.startswith("/wp-content/uploads/"):
+                download_source = urllib.parse.urlunsplit((
+                    "https",
+                    "bcentretenimentootakubr.wordpress.com",
+                    parsed.path,
+                    parsed.query,
+                    "",
+                ))
+            download_image(download_source, destination)
+
         image["src"] = local_path
         for attribute in ("srcset", "data-src", "data-orig-file", "data-large-file"):
             image.attrs.pop(attribute, None)
