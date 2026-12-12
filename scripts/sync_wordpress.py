@@ -552,16 +552,11 @@ def apply_ad_sense_editorial_review(content: str, slug: str) -> str:
 
 
 def apply_hajime_editorial_review(content: str) -> str:
-    """Clean Hajime no Ippo article markup while preserving its featured cover."""
+    """Clean Hajime no Ippo markup while preserving every article image and its cover."""
     soup = BeautifulSoup(content or "", "html.parser")
 
-    # The article page receives its featured cover from the template. Remove
-    # embedded images so only that approved cover remains on the page.
-    for figure in soup.find_all("figure"):
-        if figure.find("img"):
-            figure.decompose()
-    for image in soup.find_all("img"):
-        image.decompose()
+    # Keep every inline image from the WordPress article. The featured cover is
+    # rendered separately by the article template and is preserved as well.
 
     # Remove WordPress inline color overrides and retain semantic heading styles.
     for mark in soup.find_all("mark"):
