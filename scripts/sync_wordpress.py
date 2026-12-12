@@ -240,7 +240,8 @@ def cover_asset_path(slug: str) -> str:
     if slug in AD_SENSITIVE_ARTICLE_SLUGS:
         return f"/assets/images/editorial/{slug}-2.svg"
 
-    png = PUBLIC / "assets/images/covers" / f"{slug}.png"
+    filename = "hajime-no-ippo-20261212.png" if slug == "hajime-no-ippo" else f"{slug}.png"
+    png = PUBLIC / "assets/images/covers" / filename
     if png.is_file() and png.stat().st_size > 4096:
         return "/" + png.relative_to(PUBLIC).as_posix()
 
@@ -258,7 +259,8 @@ def download_featured_cover(post: dict, slug: str) -> str:
     if slug not in ORIGINAL_COVER_SLUGS:
         return cover_asset_path(slug)
 
-    destination = PUBLIC / "assets/images/covers" / f"{slug}.png"
+    filename = "hajime-no-ippo-20261212.png" if slug == "hajime-no-ippo" else f"{slug}.png"
+    destination = PUBLIC / "assets/images/covers" / filename
     if destination.is_file():
         try:
             with Image.open(destination) as existing:
