@@ -15,7 +15,7 @@ class LocalArticleImagesTests(unittest.TestCase):
     def test_all_five_article_images_use_existing_local_assets(self):
         soup = BeautifulSoup(ARTICLE.read_text(encoding="utf-8"), "html.parser")
         images = soup.select(".article-content img")
-        self.assertEqual(len(images), 5, "O artigo deve manter as cinco imagens internas.")
+        self.assertEqual(len(images), 7, "O artigo deve manter as cinco imagens originais e as duas imagens editoriais sincronizadas.")
 
         for image in images:
             for attribute in ("src", "data-orig-file", "data-large-file"):
