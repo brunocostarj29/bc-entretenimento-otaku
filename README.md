@@ -35,3 +35,8 @@ O acesso de leitura à API pública do WordPress não exige senha. O endereço p
 Nota de manutenção: capas externas foram desativadas; o site utiliza novamente os arquivos editoriais locais.
 
 A sincronização também baixa as imagens inseridas nos artigos do WordPress, valida os arquivos e converte as referências para caminhos locais antes dos testes e da publicação.
+
+
+## Imagens editoriais
+
+O artigo de Hajime no Ippo preserva a imagem de capa e todas as imagens inseridas no conteúdo do artigo durante a sincronização.
