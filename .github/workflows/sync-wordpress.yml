@@ -52,8 +52,6 @@ jobs:
           python -m py_compile scripts/sync_wordpress.py
           python -m py_compile scripts/localize_article_images.py
 
-        run: python -m py_compile scripts/sync_wordpress.py
-
       - name: Executar testes de proteção das imagens
         run: python -m unittest discover -s tests -v
 
