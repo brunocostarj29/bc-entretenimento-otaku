@@ -143,40 +143,65 @@ class EditorialAndSocialTests(unittest.TestCase):
             '<strong>Personagem</strong></a> e '
             '<a href="https://bcentretenimentootaku.com.br/2026/08/18/'
             'blue-lock-conheca-o-anime-de-futebol-que-conquistou-fas/">Blue Lock</a>'
-            '</p><p></p>'
+            '</p><p>Assista na <a href="https://animesdigital.org/">Animes Digital</a>.</p><p></p>'
         )
         cleaned = sync_wordpress.normalize_content(source)
         self.assertNotIn("fandom.com", cleaned)
         self.assertIn("<strong>Personagem</strong>", cleaned)
         self.assertIn('href="/artigos/blue-lock-anime/"', cleaned)
         self.assertNotIn("<p></p>", cleaned)
+        self.assertNotIn("Animes Digital", cleaned)
+        self.assertNotIn("animesdigital.org", cleaned)
 
 
-    def test_sync_refreshes_shared_asset_versions_on_all_html_pages(self):
+    def test_sync_refreshes_shared_asset_versions_and_limits_ads_to_content_pages(self):
         from tempfile import TemporaryDirectory
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "artigos").mkdir()
-            page = root / "artigos/index.html"
-            page.write_text(
+            archive = root / "artigos/index.html"
+            archive.write_text(
                 '<html><head><link rel="stylesheet" href="/assets/css/style.css?v=6"></head>'
                 '<body><script defer src="/assets/js/site.js"></script></body></html>',
                 encoding="utf-8",
             )
+            article = root / "artigos/exemplo/index.html"
+            article.parent.mkdir(parents=True)
+            article.write_text(
+                '<html><head></head><body><main>Conteúdo original</main></body></html>',
+                encoding="utf-8",
+            )
+            legal = root / "termos-de-uso/index.html"
+            legal.parent.mkdir(parents=True)
+            legal.write_text(
+                '<html><head></head><body><main>Termos</main></body></html>',
+                encoding="utf-8",
+            )
+
             original_public = sync_wordpress.PUBLIC
             try:
                 sync_wordpress.PUBLIC = root
                 sync_wordpress.install_gtm_snippet()
-                updated = page.read_text(encoding="utf-8")
-                self.assertIn('/assets/css/style.css?v=7', updated)
-                self.assertIn('/assets/js/site.js?v=3', updated)
-                self.assertEqual(updated.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
+
+                archive_text = archive.read_text(encoding="utf-8")
+                article_text = article.read_text(encoding="utf-8")
+                legal_text = legal.read_text(encoding="utf-8")
+
+                self.assertIn('/assets/css/style.css?v=7', archive_text)
+                self.assertIn('/assets/js/site.js?v=3', archive_text)
+                self.assertEqual(archive_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 0)
+                self.assertEqual(article_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
+                self.assertEqual(legal_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 0)
+
                 # Repeated synchronization must not duplicate or reposition the loader.
                 sync_wordpress.install_gtm_snippet()
-                self.assertEqual(page.read_text(encoding="utf-8"), updated)
+                self.assertEqual(archive.read_text(encoding="utf-8"), archive_text)
+                self.assertEqual(article.read_text(encoding="utf-8"), article_text)
             finally:
                 sync_wordpress.PUBLIC = original_public
+
+
 
 
     def test_social_section_is_rendered_after_footer_navigation_and_before_copyright(self):
@@ -246,6 +271,27 @@ class EditorialAndSocialTests(unittest.TestCase):
             finally:
                 sync_wordpress.PUBLIC = original
 
+
+    def test_sensitive_anime_articles_use_neutral_cover_art_and_editorial_copy(self):
+        for slug in ("ikkitousen-battle-vixens", "mato-seihei-no-slave"):
+            asset = sync_wordpress.cover_asset_path(slug)
+            self.assertEqual(asset, f"/assets/images/editorial/{slug}-2.svg")
+            self.assertTrue((ROOT / "public" / asset.lstrip("/")).is_file())
+
+        source = (
+            '<h2>O fanservice de Mato Seihei no Slave</h2>'
+            '<p>A série utiliza elementos ecchi e fanservice como parte recorrente.</p>'
+            '<figure class="wp-block-image"><img src="/assets/images/editorial/mato-seihei-no-slave-2.svg"></figure>'
+            '<figure class="wp-block-image"><img src="/assets/images/editorial/mato-seihei-no-slave-2.svg"></figure>'
+        )
+        reviewed = sync_wordpress.apply_ad_sense_editorial_review(
+            source,
+            "mato-seihei-no-slave",
+        )
+        self.assertNotIn("fanservice", reviewed.casefold())
+        self.assertNotIn("ecchi", reviewed.casefold())
+        self.assertIn("O tom visual e o humor da série", reviewed)
+        self.assertEqual(reviewed.count("<figure"), 1)
 
 if __name__ == "__main__":
     unittest.main()

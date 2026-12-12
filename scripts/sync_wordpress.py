@@ -227,8 +227,17 @@ def normalize_cover(payload: bytes, slug: str) -> bytes:
 
 
 
+AD_SENSITIVE_ARTICLE_SLUGS = {
+    "ikkitousen-battle-vixens",
+    "mato-seihei-no-slave",
+}
+
+
 def cover_asset_path(slug: str) -> str:
-    """Return a local cover path, preferring a downloaded WordPress original."""
+    """Use neutral original editorial artwork for pages with suggestive source themes."""
+    if slug in AD_SENSITIVE_ARTICLE_SLUGS:
+        return f"/assets/images/editorial/{slug}-2.svg"
+
     png = PUBLIC / "assets/images/covers" / f"{slug}.png"
     if png.is_file() and png.stat().st_size > 4096:
         return "/" + png.relative_to(PUBLIC).as_posix()
@@ -241,6 +250,9 @@ def cover_asset_path(slug: str) -> str:
 
 def download_featured_cover(post: dict, slug: str) -> str:
     """Download and normalize approved WordPress featured images as local assets."""
+    if slug in AD_SENSITIVE_ARTICLE_SLUGS:
+        return cover_asset_path(slug)
+
     if slug not in ORIGINAL_COVER_SLUGS:
         return cover_asset_path(slug)
 
@@ -391,10 +403,132 @@ def normalize_content(content: str) -> str:
                 if target:
                     anchor["href"] = f"/artigos/{target}/"
 
+    # Remove references that point visitors to unofficial streaming catalogs.
+    for paragraph in soup.find_all(["p", "li"]):
+        if re.search(
+            r"\banimes\s*digital\b|\banimeflix\b",
+            paragraph.get_text(" ", strip=True),
+            flags=re.IGNORECASE,
+        ):
+            paragraph.decompose()
+
     # Remove empty WordPress paragraphs left behind by the editor.
     for paragraph in soup.find_all("p"):
         if not paragraph.get_text(strip=True) and not paragraph.find(["img", "video", "iframe"]):
             paragraph.decompose()
+
+    return soup.decode_contents().strip()
+
+
+def apply_ad_sense_editorial_review(content: str, slug: str) -> str:
+    """Keep anime criticism factual while removing sexualized promotional wording and duplicate art."""
+    if slug not in AD_SENSITIVE_ARTICLE_SLUGS:
+        return content
+
+    soup = BeautifulSoup(content or "", "html.parser")
+
+    def replace_text(element, value: str) -> None:
+        element.clear()
+        element.append(value)
+
+    for element in soup.find_all(["p", "li", "h2", "h3"]):
+        text = element.get_text(" ", strip=True)
+        lowered = text.casefold()
+
+        if slug == "ikkitousen-battle-vixens":
+            if "fanservice" in lowered and "vale a pena?" in lowered:
+                replace_text(
+                    element,
+                    "Vale a pena? Anime de luta que aposta em torneios, artes marciais e personagens inspiradas em figuras históricas. A premissa extravagante dá identidade ao espetáculo; o tom visual da adaptação pode não agradar a todos os espectadores. Em resumo, vale começar se os pontos fortes da obra combinam com você. Experimente os primeiros episódios para avaliar se o tom funciona.",
+                )
+            elif element.name == "li" and ("fanservice" in lowered or "ecchi" in lowered):
+                replace_text(element, "Ação, humor e referências históricas.")
+            elif "fanservice" in lowered and "franquia possui uma proposta" in lowered:
+                replace_text(
+                    element,
+                    "A franquia possui uma proposta bastante específica e um tom visual próprio, que pode não agradar a todos os espectadores.",
+                )
+            elif "ecchi" in lowered or "fanservice" in lowered:
+                replace_text(
+                    element,
+                    "As temporadas de televisão foram lançadas entre 2003 e 2010, enquanto os OVAs posteriores expandiram a franquia.",
+                )
+
+        elif slug == "mato-seihei-no-slave":
+            if "fanservice" in lowered and "vale a pena?" in lowered:
+                replace_text(
+                    element,
+                    "Vale a pena? Fantasia de ação com batalhas de esquadrão e poderes sobrenaturais. A estrutura de equipe oferece espaço para diferentes lutadoras; o humor visual e o tom irreverente podem não agradar a todos. Em resumo, vale começar se os pontos fortes da obra combinam com você. Experimente os primeiros episódios para avaliar se o tom funciona.",
+                )
+            elif element.name == "h2" and "fanservice" in lowered:
+                replace_text(element, "O tom visual e o humor da série")
+            elif element.name == "h3" and lowered == "fanservice":
+                replace_text(element, "Humor e identidade visual")
+            elif "elementos ecchi" in lowered and "mistura" in lowered:
+                replace_text(
+                    element,
+                    "Com uma mistura de ação, fantasia, aventura e comédia, Mato Seihei no Slave apresenta uma história protagonizada por Yuuki Wakura, um jovem que acaba envolvido em uma organização militar formada principalmente por mulheres com habilidades especiais.",
+                )
+            elif "é impossível falar" in lowered and "fanservice" in lowered:
+                replace_text(
+                    element,
+                    "A adaptação também utiliza humor visual e escolhas de enquadramento que fazem parte de seu tom irreverente.",
+                )
+            elif "a série utiliza elementos ecchi" in lowered:
+                replace_text(
+                    element,
+                    "Esses recursos aparecem em situações de comédia e na dinâmica entre Yuuki e as integrantes da unidade, enquanto a trama também desenvolve os conflitos em Mato e o sistema de poderes.",
+                )
+            elif "para quem gosta de obras com bastante fanservice" in lowered:
+                replace_text(
+                    element,
+                    "Para quem gosta de fantasia de ação, personagens com habilidades distintas e batalhas sobrenaturais, esse pode ser um dos principais atrativos da série.",
+                )
+            elif "quantidade significativa de conteúdo ecchi" in lowered:
+                replace_text(
+                    element,
+                    "O tom visual e o humor da adaptação são elementos que dividem opiniões. A série também desenvolve conflitos e mistérios próprios.",
+                )
+            elif "se você gosta de" in lowered and "fanservice" in lowered:
+                replace_text(
+                    element,
+                    "Se você gosta de animes de ação, fantasia sobrenatural, poderes especiais, personagens femininas fortes e batalhas estratégicas, Mato Seihei no Slave pode ser uma boa escolha.",
+                )
+            elif "mistura ação e entretenimento com elementos ecchi" in lowered:
+                replace_text(
+                    element,
+                    "Mato Seihei no Slave não tenta ser apenas mais um anime de batalhas. A obra utiliza seu sistema de poderes, o mundo de Mato e a relação entre Yuuki e Kyouka para construir uma experiência que combina ação, aventura e comédia.",
+                )
+            elif "combinação de ação, fantasia, poderes sobrenaturais, comédia e fanservice" in lowered:
+                replace_text(
+                    element,
+                    "Mato Seihei no Slave é um anime que chama atenção pela combinação de ação, fantasia, poderes sobrenaturais e comédia.",
+                )
+            elif "boa dose de fanservice" in lowered:
+                replace_text(
+                    element,
+                    "Se você procura um anime com batalhas sobrenaturais, personagens femininas poderosas e humor, Mato Seihei no Slave certamente merece entrar na sua lista.",
+                )
+            elif "fanservice" in lowered or "ecchi" in lowered:
+                replace_text(
+                    element,
+                    "A série combina ação, fantasia e comédia com um tom visual bastante particular, que pode dividir opiniões.",
+                )
+
+    # Remove old tag links that would keep surfacing the article as sexual-content material.
+    for anchor in soup.find_all("a"):
+        if anchor.get_text(" ", strip=True).casefold() in {"fanservice", "ecchi"}:
+            anchor.decompose()
+
+    # Keep one instance of each original editorial illustration instead of repeating the same art.
+    seen_images = set()
+    for figure in soup.select("figure.wp-block-image"):
+        image = figure.find("img")
+        source = image.get("src") if image else None
+        if source and source in seen_images:
+            figure.decompose()
+        elif source:
+            seen_images.add(source)
 
     return soup.decode_contents().strip()
 
@@ -437,8 +571,19 @@ def make_post_data(post: dict, published: datetime) -> dict:
             f"Artigo WordPress sem título, conteúdo ou slug: {post.get('id')}"
         )
 
+    content = apply_ad_sense_editorial_review(content, slug)
     tags = wp_terms(post)
+    if slug in AD_SENSITIVE_ARTICLE_SLUGS:
+        tags = [
+            tag for tag in tags
+            if tag.casefold() not in {"fanservice", "ecchi"}
+        ]
+
     image = download_featured_cover(post, slug)
+    image_alt = {
+        "ikkitousen-battle-vixens": "Ilustração editorial abstrata de Ikkitōsen, com formas geométricas que remetem às artes marciais e à mitologia.",
+        "mato-seihei-no-slave": "Ilustração editorial abstrata de Mato Seihei no Slave, com formas geométricas que remetem à fantasia e às batalhas.",
+    }.get(slug, title)
 
     return {
         "slug": slug,
@@ -446,7 +591,7 @@ def make_post_data(post: dict, published: datetime) -> dict:
         "date": published.isoformat().replace("+00:00", "Z"),
         "modified": post.get("modified_gmt")
         or published.isoformat().replace("+00:00", "Z"),
-        "image_alt": title,
+        "image_alt": image_alt,
         "tags": tags,
         "hero_local": image,
         "content": content,
@@ -1014,6 +1159,24 @@ def rebuild_archives(
             total_pages,
         )
 
+        page_title = (
+            "Artigos e análises — BC Entretenimento Otaku"
+            if page_num == 1
+            else f"Artigos — Página {page_num} — BC Entretenimento Otaku"
+        )
+        if soup.title:
+            soup.title.string = page_title
+
+        canonical = soup.select_one('link[rel="canonical"]')
+        if canonical is None:
+            canonical = soup.new_tag("link", rel="canonical")
+            soup.head.append(canonical)
+        canonical["href"] = (
+            f"{SITE_URL}/artigos/"
+            if page_num == 1
+            else f"{SITE_URL}/artigos/pagina/{page_num}/"
+        )
+
         path = (
             first
             if page_num == 1
@@ -1025,7 +1188,7 @@ def rebuild_archives(
             exist_ok=True,
         )
 
-        output = "<!doctype html>\\n" + str(soup)
+        output = "<!doctype html>\n" + str(soup)
         if not path.exists() or path.read_text(encoding="utf-8") != output:
             path.write_text(
                 output,
@@ -1331,9 +1494,31 @@ def update_sitemap(slugs: list[str]) -> None:
         for node in root.findall("sm:url/sm:loc", NS)
     }
 
-    for slug in slugs:
-        loc = f"{SITE_URL}/artigos/{slug}/"
+    urls = [
+        f"{SITE_URL}/",
+        f"{SITE_URL}/artigos/",
+        f"{SITE_URL}/explorar/",
+        f"{SITE_URL}/sobre/",
+        f"{SITE_URL}/contato/",
+        f"{SITE_URL}/politica-de-privacidade/",
+        f"{SITE_URL}/termos-de-uso/",
+    ]
+    urls.extend(f"{SITE_URL}/artigos/{slug}/" for slug in slugs)
 
+    archive_root = PUBLIC / "artigos/pagina"
+    if archive_root.exists():
+        for page in sorted(
+            archive_root.glob("*/index.html"),
+            key=lambda item: int(item.parent.name)
+            if item.parent.name.isdigit()
+            else 0,
+        ):
+            if page.parent.name.isdigit():
+                urls.append(
+                    f"{SITE_URL}/artigos/pagina/{page.parent.name}/"
+                )
+
+    for loc in dict.fromkeys(urls):
         if loc in existing:
             continue
 
@@ -1341,12 +1526,10 @@ def update_sitemap(slugs: list[str]) -> None:
             root,
             f"{{{NS['sm']}}}url",
         )
-
         ET.SubElement(
             url_node,
             f"{{{NS['sm']}}}loc",
         ).text = loc
-
         existing.add(loc)
 
     tree.write(
@@ -1440,20 +1623,27 @@ def install_gtm_snippet() -> None:
                 flags=re.IGNORECASE,
             )
 
-        # Install exactly one Google AdSense loader in every generated HTML page.
+        # Serve AdSense only on publisher-content pages: the homepage and individual articles.
         adsense_pattern = (
             r'<script\b'
             r'(?=[^>]*\bsrc\s*=\s*["\'][^"\']*adsbygoogle\.js\?client=ca-pub-7292980990333683[^"\']*["\'])'
             r'[^>]*>\s*</script\s*>\s*'
         )
         text = re.sub(adsense_pattern, "", text, flags=re.IGNORECASE)
-        text = re.sub(
-            r"</head\s*>",
-            ADSENSE_HEAD + "\n</head>",
-            text,
-            count=1,
-            flags=re.IGNORECASE,
+
+        is_homepage = path == PUBLIC / "index.html"
+        is_article_page = (
+            path.parent.parent == PUBLIC / "artigos"
+            and path.parent.name != "pagina"
         )
+        if is_homepage or is_article_page:
+            text = re.sub(
+                r"</head\s*>",
+                ADSENSE_HEAD + "\n</head>",
+                text,
+                count=1,
+                flags=re.IGNORECASE,
+            )
 
         # Remove the unverified legacy Monetag tag; do not inject an unconfirmed zone.
         monetag_pattern = (
