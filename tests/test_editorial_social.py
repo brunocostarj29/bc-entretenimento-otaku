@@ -235,9 +235,14 @@ class EditorialAndSocialTests(unittest.TestCase):
 
                 self.assertIn('/assets/css/style.css?v=7', archive_text)
                 self.assertIn('/assets/js/site.js?v=3', archive_text)
-                self.assertEqual(archive_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 0)
+                self.assertEqual(archive_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
                 self.assertEqual(article_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
-                self.assertEqual(legal_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 0)
+                self.assertEqual(legal_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
+
+                for page_text in (archive_text, article_text, legal_text):
+                    head = re.search(r'<head\\b[^>]*>(.*?)</head>', page_text, flags=re.IGNORECASE | re.DOTALL)
+                    self.assertIsNotNone(head)
+                    self.assertEqual(head.group(1).count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
 
                 # Repeated synchronization must not duplicate or reposition the loader.
                 sync_wordpress.install_gtm_snippet()
