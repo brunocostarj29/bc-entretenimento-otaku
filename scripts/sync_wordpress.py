@@ -1662,6 +1662,48 @@ def save_post_data(posts: list[dict]) -> None:
     )
 
 
+FEED_AD_MARKUP = """<div class="feed-ad-slot" aria-label="Publicidade" style="grid-column:1 / -1;width:100%;min-width:0;overflow:hidden;text-align:center;margin:1.5rem 0;">
+<ins class="adsbygoogle"
+     style="display:block"
+     data-ad-format="fluid"
+     data-ad-layout-key="-62+d1-1-au+lq"
+     data-ad-client="ca-pub-7292980990333683"
+     data-ad-slot="3453924494"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>"""
+
+
+def install_feed_ads() -> int:
+    """Place one responsive AdSense unit inside content grids, never in sidebars."""
+    targets = [PUBLIC / "index.html", PUBLIC / "artigos/index.html"]
+    targets.extend(sorted((PUBLIC / "artigos/pagina").glob("*/index.html")))
+    updated = 0
+    for path in targets:
+        if not path.exists():
+            continue
+        original = path.read_text(encoding="utf-8")
+        soup = BeautifulSoup(original, "html.parser")
+        grid = (
+            soup.select_one(".section--latest .post-grid")
+            or soup.select_one(".archive-section .post-grid")
+        )
+        if not grid:
+            continue
+        for existing in grid.select(":scope > .feed-ad-slot"):
+            existing.decompose()
+        cards = grid.select(":scope > .post-card")
+        if len(cards) < 4:
+            continue
+        ad = BeautifulSoup(FEED_AD_MARKUP, "html.parser").div
+        cards[3].insert_after(ad)
+        rendered = "<!doctype html>\\n" + str(soup)
+        if rendered != original:
+            path.write_text(rendered, encoding="utf-8")
+            updated += 1
+    print(f"Anúncios AdSense inseridos nos feeds: {updated}")
+    return updated
+
+
 def install_gtm_snippet() -> None:
     for path in PUBLIC.rglob("*.html"):
         original = path.read_text(
@@ -1965,7 +2007,7 @@ def import_new_posts() -> int:
         install_gtm_snippet()
         update_stylesheet_cache_version()
 
-    print(f"Artigos sincronizados ou atualizados: {changed}")
+    install_feed_ads()\n\n    print(f"Artigos sincronizados ou atualizados: {changed}")
     return changed
 
 if __name__ == "__main__":
