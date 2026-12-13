@@ -292,7 +292,10 @@ class EditorialAndSocialTests(unittest.TestCase):
                     self.assertEqual(ad.get("aria-label"), "Publicidade")
                     self.assertEqual(ad.select_one("ins.adsbygoogle")["data-ad-slot"], "3453924494")
                     self.assertEqual(len(soup.select("aside .feed-ad-slot")), 0)
-                sync_wordpress.install_feed_ads()\n                for path in (home, archive, page_two):\n                    soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")\n                    self.assertEqual(len(soup.select(".post-grid > .feed-ad-slot")), 1)
+                sync_wordpress.install_feed_ads()
+                for path in (home, archive, page_two):
+                    soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+                    self.assertEqual(len(soup.select(".post-grid > .feed-ad-slot")), 1)
             finally:
                 sync_wordpress.PUBLIC = original_public
 
