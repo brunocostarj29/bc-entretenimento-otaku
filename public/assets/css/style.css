@@ -507,17 +507,26 @@ a:focus-visible,
   color: #FFFFFF !important;
 }
 
-/* AdSense: banners de feed mais compactos, centralizados e sem corte */
+/* AdSense: banner vertical compacto (120 × 240), centralizado */
 .feed-ad-slot {
-  width: min(100%, 300px) !important;
-  max-width: 300px;
+  display: block;
+  width: 120px !important;
+  max-width: 120px;
+  height: 240px;
+  min-height: 0;
   margin: 1.25rem auto !important;
   justify-self: center;
+  overflow: hidden;
 }
 
 .feed-ad-slot ins.adsbygoogle {
-  display: block;
-  width: 100%;
-  max-width: 300px;
-  margin-inline: auto;
+  display: inline-block;
+  width: 120px;
+  height: 240px;
+  margin: 0 auto;
+}
+
+/* Não reserva espaço quando o AdSense informa que não há anúncio disponível */
+.feed-ad-slot:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+  display: none !important;
 }
