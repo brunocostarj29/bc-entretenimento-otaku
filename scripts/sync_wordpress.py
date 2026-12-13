@@ -1696,27 +1696,20 @@ def install_gtm_snippet() -> None:
                 flags=re.IGNORECASE,
             )
 
-        # Serve AdSense only on publisher-content pages: the homepage and individual articles.
+        # Install the approved Google AdSense loader exactly once on every HTML page.
         adsense_pattern = (
-            r'<script\b'
-            r'(?=[^>]*\bsrc\s*=\s*["\'][^"\']*adsbygoogle\.js\?client=ca-pub-7292980990333683[^"\']*["\'])'
-            r'[^>]*>\s*</script\s*>\s*'
+            r'<script\\b'
+            r'(?=[^>]*\\bsrc\\s*=\\s*["\\'][^"\\']*adsbygoogle\\.js\\?client=ca-pub-7292980990333683[^"\\']*["\\'])'
+            r'[^>]*>\\s*</script\\s*>\\s*'
         )
         text = re.sub(adsense_pattern, "", text, flags=re.IGNORECASE)
-
-        is_homepage = path == PUBLIC / "index.html"
-        is_article_page = (
-            path.parent.parent == PUBLIC / "artigos"
-            and path.parent.name != "pagina"
+        text = re.sub(
+            r"</head\\s*>",
+            ADSENSE_HEAD + "\\n</head>",
+            text,
+            count=1,
+            flags=re.IGNORECASE,
         )
-        if is_homepage or is_article_page:
-            text = re.sub(
-                r"</head\s*>",
-                ADSENSE_HEAD + "\n</head>",
-                text,
-                count=1,
-                flags=re.IGNORECASE,
-            )
 
         # Remove the unverified legacy Monetag tag; do not inject an unconfirmed zone.
         monetag_pattern = (
