@@ -1698,9 +1698,9 @@ def install_gtm_snippet() -> None:
 
         # Install the approved Google AdSense loader exactly once on every HTML page.
         adsense_pattern = (
-            r'<script\\b'
-            r'(?=[^>]*\\bsrc\\s*=\\s*["\\'][^"\\']*adsbygoogle\\.js\\?client=ca-pub-7292980990333683[^"\\']*["\\'])'
-            r'[^>]*>\\s*</script\\s*>\\s*'
+            r"<script\\b"
+            r"(?=[^>]*\\bsrc\\s*=\\s*['\"] [^'\"]*adsbygoogle\\.js\\?client=ca-pub-7292980990333683['\"])".replace("'\"] ", "'\"]"),
+            r"[^>]*>\\s*</script\\s*>\\s*"
         )
         text = re.sub(adsense_pattern, "", text, flags=re.IGNORECASE)
         text = re.sub(
