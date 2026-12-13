@@ -2007,7 +2007,9 @@ def import_new_posts() -> int:
         install_gtm_snippet()
         update_stylesheet_cache_version()
 
-    install_feed_ads()\n\n    print(f"Artigos sincronizados ou atualizados: {changed}")
+    install_feed_ads()
+
+    print(f"Artigos sincronizados ou atualizados: {changed}")
     return changed
 
 if __name__ == "__main__":
