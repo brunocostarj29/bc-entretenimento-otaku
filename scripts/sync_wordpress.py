@@ -1696,7 +1696,7 @@ def install_feed_ads() -> int:
             continue
         ad = BeautifulSoup(FEED_AD_MARKUP, "html.parser").div
         cards[3].insert_after(ad)
-        rendered = "<!doctype html>\\n" + str(soup)
+        rendered = "<!doctype html>\n" + str(soup)
         if rendered != original:
             path.write_text(rendered, encoding="utf-8")
             updated += 1
