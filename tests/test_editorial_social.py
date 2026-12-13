@@ -241,7 +241,7 @@ class EditorialAndSocialTests(unittest.TestCase):
                 self.assertEqual(legal_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
 
                 for page_text in (archive_text, article_text, legal_text):
-                    head = re.search(r'<head\\b[^>]*>(.*?)</head>', page_text, flags=re.IGNORECASE | re.DOTALL)
+                    head = re.search(r'<head\b[^>]*>(.*?)</head>', page_text, flags=re.IGNORECASE | re.DOTALL)
                     self.assertIsNotNone(head)
                     self.assertEqual(head.group(1).count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
 
