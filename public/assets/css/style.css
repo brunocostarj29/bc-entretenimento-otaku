@@ -506,3 +506,18 @@ a:focus-visible,
 .article-header .article-deck {
   color: #FFFFFF !important;
 }
+
+/* AdSense: banners de feed mais compactos, centralizados e sem corte */
+.feed-ad-slot {
+  width: min(100%, 300px) !important;
+  max-width: 300px;
+  margin: 1.25rem auto !important;
+  justify-self: center;
+}
+
+.feed-ad-slot ins.adsbygoogle {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin-inline: auto;
+}
