@@ -290,7 +290,7 @@ class EditorialAndSocialTests(unittest.TestCase):
                     self.assertEqual(len(grid.select(":scope > .feed-ad-slot")), 1)
                     ad = grid.select_one(".feed-ad-slot")
                     self.assertEqual(ad.get("aria-label"), "Publicidade")
-                    self.assertEqual(ad.select_one("ins.adsbygoogle")["data-ad-slot"], "3453924494")
+                    self.assertEqual(ad.select_one("ins.adsbygoogle")["data-ad-slot"], "1897154458")
                     self.assertEqual(len(soup.select("aside .feed-ad-slot")), 0)
                 sync_wordpress.install_feed_ads()
                 for path in (home, archive, page_two):
