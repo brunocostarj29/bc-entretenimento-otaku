@@ -1664,11 +1664,9 @@ def save_post_data(posts: list[dict]) -> None:
 
 FEED_AD_MARKUP = """<div class="feed-ad-slot" aria-label="Publicidade" style="grid-column:1 / -1;width:100%;min-width:0;text-align:center;margin:1.5rem 0;">
 <ins class="adsbygoogle"
-     style="display:block"
+     style="display:inline-block;width:120px;height:240px"
      data-ad-client="ca-pub-7292980990333683"
-     data-ad-slot="1897154458"
-     data-ad-format="vertical"
-     data-full-width-responsive="true"></ins>
+     data-ad-slot="1897154458"></ins>
 <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
 </div>"""
 
