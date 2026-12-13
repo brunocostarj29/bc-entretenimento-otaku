@@ -255,6 +255,48 @@ class EditorialAndSocialTests(unittest.TestCase):
 
 
 
+    def test_feed_ads_are_inserted_inside_content_grids_not_sidebars(self):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "artigos/pagina/2").mkdir(parents=True)
+            cards = "".join(
+                f'<article class="post-card"><h2>Artigo {index}</h2></article>'
+                for index in range(5)
+            )
+            home = root / "index.html"
+            archive = root / "artigos/index.html"
+            page_two = root / "artigos/pagina/2/index.html"
+            for path, grid_class in (
+                (home, "section--latest"),
+                (archive, "archive-section"),
+                (page_two, "archive-section"),
+            ):
+                path.write_text(
+                    f'<html><body><aside class="sidebar">Barra lateral</aside>'
+                    f'<section class="{grid_class}"><div class="post-grid">{cards}</div></section>'
+                    f'</body></html>',
+                    encoding="utf-8",
+                )
+
+            original_public = sync_wordpress.PUBLIC
+            try:
+                sync_wordpress.PUBLIC = root
+                self.assertEqual(sync_wordpress.install_feed_ads(), 3)
+                for path in (home, archive, page_two):
+                    soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+                    grid = soup.select_one(".post-grid")
+                    self.assertEqual(len(grid.select(":scope > .feed-ad-slot")), 1)
+                    ad = grid.select_one(".feed-ad-slot")
+                    self.assertEqual(ad.get("aria-label"), "Publicidade")
+                    self.assertEqual(ad.select_one("ins.adsbygoogle")["data-ad-slot"], "3453924494")
+                    self.assertEqual(len(soup.select("aside .feed-ad-slot")), 0)
+                self.assertEqual(sync_wordpress.install_feed_ads(), 0)
+            finally:
+                sync_wordpress.PUBLIC = original_public
+
+
     def test_social_section_is_rendered_after_footer_navigation_and_before_copyright(self):
         from tempfile import TemporaryDirectory
 
