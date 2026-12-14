@@ -530,3 +530,27 @@ a:focus-visible,
 .feed-ad-slot:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
   display: none !important;
 }
+
+
+/* AdSense: banner Display vertical compacto nos artigos */
+.article-ad-slot {
+  display: block;
+  width: 120px !important;
+  max-width: 120px;
+  height: 240px;
+  min-height: 0;
+  margin: 1.5rem auto !important;
+  overflow: hidden;
+  text-align: center;
+}
+
+.article-ad-slot ins.adsbygoogle {
+  display: inline-block;
+  width: 120px;
+  height: 240px;
+  margin: 0 auto;
+}
+
+.article-ad-slot:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+  display: none !important;
+}

@@ -1699,6 +1699,48 @@ def install_feed_ads() -> int:
     return updated
 
 
+ 
+ARTICLE_AD_MARKUP = """<div class="article-ad-slot" aria-label="Publicidade">
+<ins class="adsbygoogle"
+     style="display:inline-block;width:120px;height:240px"
+     data-ad-client="ca-pub-7292980990333683"
+     data-ad-slot="1897154458"></ins>
+<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>"""
+
+
+def install_article_ads() -> int:
+    """Place one compact Display unit after the fourth paragraph of each article."""
+    targets = sorted((PUBLIC / "artigos").glob("*/index.html"))
+    updated = 0
+    for path in targets:
+        original = path.read_text(encoding="utf-8")
+        soup = BeautifulSoup(original, "html.parser")
+        content = soup.select_one(".article-content")
+        if not content:
+            continue
+
+        for existing in content.select(".article-ad-slot"):
+            existing.decompose()
+
+        paragraphs = content.find_all("p")
+        if len(paragraphs) < 2:
+            continue
+
+        anchor = paragraphs[min(3, len(paragraphs) - 1)]
+        ad = BeautifulSoup(ARTICLE_AD_MARKUP, "html.parser").div
+        anchor.insert_after(ad)
+
+        rendered = "<!doctype html>\\n" + str(soup)
+        if rendered != original:
+            path.write_text(rendered, encoding="utf-8")
+            updated += 1
+
+    print(f"Anúncios Display inseridos nos artigos: {updated}")
+    return updated
+
+
+
 def install_gtm_snippet() -> None:
     for path in PUBLIC.rglob("*.html"):
         original = path.read_text(
@@ -1836,7 +1878,7 @@ def update_stylesheet_cache_version() -> None:
     pattern = re.compile(r'(/assets/css/style\.css\?v=)\d+')
     for page in PUBLIC.rglob("*.html"):
         content = page.read_text(encoding="utf-8")
-        updated = pattern.sub(r"\g<1>9", content)
+        updated = pattern.sub(r"\g<1>10", content)
         if updated != content:
             page.write_text(updated, encoding="utf-8")
 
@@ -2003,6 +2045,7 @@ def import_new_posts() -> int:
         update_stylesheet_cache_version()
 
     install_feed_ads()
+    install_article_ads()
 
     print(f"Artigos sincronizados ou atualizados: {changed}")
     return changed
