@@ -364,11 +364,16 @@ def normalize_content(content: str) -> str:
         "Kaiju Nº 8: a redenção de Kafka Hibino em um mundo de monstros gigantes":
             "/artigos/kaiju-no-8-anime/",
     }
+    normalized_related_links = {
+        " ".join(key.replace("\xa0", " ").split()).casefold(): value
+        for key, value in related_article_links.items()
+    }
     for item in soup.find_all("li"):
         if item.find("a"):
             continue
         label = " ".join(item.get_text(" ", strip=True).replace("\xa0", " ").split())
-        target = related_article_links.get(label)
+        normalized_label = " ".join(label.split()).casefold()
+        target = normalized_related_links.get(normalized_label)
         if target:
             item.clear()
             link = soup.new_tag("a", href=target)
