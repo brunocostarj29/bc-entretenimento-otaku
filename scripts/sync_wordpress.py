@@ -367,7 +367,7 @@ def normalize_content(content: str) -> str:
     for item in soup.find_all("li"):
         if item.find("a"):
             continue
-        label = item.get_text(" ", strip=True).replace("\xa0", " ")
+        label = " ".join(item.get_text(" ", strip=True).replace("\xa0", " ").split())
         target = related_article_links.get(label)
         if target:
             item.clear()
