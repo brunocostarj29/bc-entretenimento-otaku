@@ -291,7 +291,7 @@ def download_featured_cover(post: dict, slug: str) -> str:
     return "/" + destination.relative_to(PUBLIC).as_posix()
 
 
-def normalize_content(content: str) -> str:
+def normalize_content(content: str, slug: str = "") -> str:
     content = re.sub(
         r"<!--\s*/?wp:.*?-->",
         "",
@@ -420,31 +420,34 @@ def normalize_content(content: str) -> str:
                 if target:
                     anchor["href"] = f"/artigos/{target}/"
 
-    # Keep article images only when their source is WordPress media.
-    for image in list(soup.find_all("img")):
-        source = str(image.get("src", "")).strip()
-        parsed_image = urllib.parse.urlsplit(source)
-        image_host = (parsed_image.hostname or "").lower()
-        wordpress_image = (
-            image_host == "bcentretenimentootakubr.wordpress.com"
-            or image_host.endswith(".wordpress.com")
-            or image_host == "wp.com"
-            or image_host.endswith(".wp.com")
-            or (
-                image_host in {"bcentretenimentootaku.com.br", "www.bcentretenimentootaku.com.br"}
-                and parsed_image.path.startswith("/wp-content/uploads/")
+    # Hajime no Ippo retains the same inline image sources as WordPress.
+    if slug != "hajime-no-ippo":
+        # Keep article images only when their source is WordPress media.
+        for image in list(soup.find_all("img")):
+            source = str(image.get("src", "")).strip()
+            parsed_image = urllib.parse.urlsplit(source)
+            image_host = (parsed_image.hostname or "").lower()
+            wordpress_image = (
+                image_host == "bcentretenimentootakubr.wordpress.com"
+                or image_host.endswith(".wordpress.com")
+                or image_host == "wp.com"
+                or image_host.endswith(".wp.com")
+                or (
+                    image_host in {"bcentretenimentootaku.com.br", "www.bcentretenimentootaku.com.br"}
+                    and parsed_image.path.startswith("/wp-content/uploads/")
+                )
+                or (not image_host and parsed_image.path.startswith("/wp-content/uploads/"))
             )
-            or (not image_host and parsed_image.path.startswith("/wp-content/uploads/"))
-        )
-        if not wordpress_image:
-            figure = image.find_parent("figure")
-            if figure:
-                figure.decompose()
-            else:
-                image.decompose()
-        elif not image_host and parsed_image.path.startswith("/wp-content/uploads/"):
-            image["src"] = "https://bcentretenimentootakubr.wordpress.com" + parsed_image.path
-
+            if not wordpress_image:
+                figure = image.find_parent("figure")
+                if figure:
+                    figure.decompose()
+                else:
+                    image.decompose()
+            elif not image_host and parsed_image.path.startswith("/wp-content/uploads/"):
+                image["src"] = "https://bcentretenimentootakubr.wordpress.com" + parsed_image.path
+    
+    
     # Remove references that point visitors to unofficial streaming catalogs.
     for paragraph in soup.find_all(["p", "li"]):
         if re.search(
@@ -589,43 +592,8 @@ def apply_ad_sense_editorial_review(content: str, slug: str) -> str:
 
 
 def apply_hajime_editorial_review(content: str) -> str:
-    """Clean Hajime no Ippo markup while preserving every article image and its cover."""
-    soup = BeautifulSoup(content or "", "html.parser")
-
-    # Keep every inline image from the WordPress article. The featured cover is
-    # rendered separately by the article template and is preserved as well.
-
-    # Remove WordPress inline color overrides and retain semantic heading styles.
-    for mark in soup.find_all("mark"):
-        mark.unwrap()
-
-    # Keep internal links and official viewing platforms; unwrap unrelated
-    # third-party references that are not necessary to the editorial review.
-    trusted_hosts = {
-        "bcentretenimentootaku.com.br",
-        "www.bcentretenimentootaku.com.br",
-        "bcentretenimentootakubr.wordpress.com",
-        "www.crunchyroll.com",
-        "crunchyroll.com",
-        "www.primevideo.com",
-        "primevideo.com",
-        "tv.apple.com",
-    }
-    for anchor in list(soup.find_all("a", href=True)):
-        host = (urllib.parse.urlsplit(str(anchor.get("href", ""))).hostname or "").lower()
-        if host not in trusted_hosts:
-            anchor.unwrap()
-
-    # Fix small editorial inconsistencies and remove empty remnants.
-    for paragraph in soup.find_all("p"):
-        text = paragraph.get_text(" ", strip=True)
-        if "Veja também:" in text and not paragraph.find("a", href=True):
-            paragraph.decompose()
-            continue
-        if not text and not paragraph.find(["img", "video", "iframe"]):
-            paragraph.decompose()
-
-    return soup.decode_contents().strip()
+    """Preserve the WordPress article body, links, and images without editorial deletions."""
+    return content
 
 
 def make_post_data(post: dict, published: datetime) -> dict:
@@ -633,8 +601,14 @@ def make_post_data(post: dict, published: datetime) -> dict:
         post.get("title", {}).get("rendered", "")
     )
 
+    slug = re.sub(
+        r"[^a-z0-9-]+",
+        "-",
+        str(post.get("slug", "")).lower(),
+    ).strip("-")
+
     content = normalize_content(
-        post.get("content", {}).get("rendered", "")
+        post.get("content", {}).get("rendered", ""), slug
     )
 
     excerpt = rendered_text(
@@ -654,12 +628,6 @@ def make_post_data(post: dict, published: datetime) -> dict:
         else ""
     )
     description = seo_description or excerpt
-
-    slug = re.sub(
-        r"[^a-z0-9-]+",
-        "-",
-        str(post.get("slug", "")).lower(),
-    ).strip("-")
 
     if not slug or not title or not content:
         raise ValueError(
