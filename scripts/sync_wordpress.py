@@ -353,6 +353,27 @@ def normalize_content(content: str) -> str:
     }
 
     soup = BeautifulSoup(content, "html.parser")
+
+    # Preserve the related-article links in Hajime no Ippo even when the
+    # WordPress API returns those list items as plain text.
+    related_article_links = {
+        "Tōjima Tanzaburō: o anime de Kamen Rider que inspira fãs":
+            "/artigos/tojima-tanzaburo-wa-kamen-raida-ni-naritai/",
+        "Wind Breaker: Um Anime Sobre Lutas, Amizade e Pertencimento":
+            "/artigos/wind-breaker/",
+        "Kaiju Nº 8: a redenção de Kafka Hibino em um mundo de monstros gigantes":
+            "/artigos/kaiju-no-8-anime/",
+    }
+    for item in soup.find_all("li"):
+        if item.find("a"):
+            continue
+        label = item.get_text(" ", strip=True).replace("\\xa0", " ")
+        target = related_article_links.get(label)
+        if target:
+            item.clear()
+            link = soup.new_tag("a", href=target)
+            link.string = label
+            item.append(link)
     for anchor in soup.find_all("a", href=True):
         href = str(anchor.get("href", ""))
         parsed = urllib.parse.urlsplit(href)
