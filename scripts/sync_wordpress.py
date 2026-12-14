@@ -592,8 +592,11 @@ def apply_ad_sense_editorial_review(content: str, slug: str) -> str:
 
 
 def apply_hajime_editorial_review(content: str) -> str:
-    """Preserve the WordPress article body, links, and images without editorial deletions."""
-    return content
+    """Remove WordPress inline color wrappers while preserving all editorial links and images."""
+    soup = BeautifulSoup(content or "", "html.parser")
+    for mark in soup.find_all("mark"):
+        mark.unwrap()
+    return soup.decode_contents().strip()
 
 
 def make_post_data(post: dict, published: datetime) -> dict:
