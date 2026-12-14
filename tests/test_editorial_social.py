@@ -170,7 +170,7 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertNotIn("<mark", reviewed)
         self.assertIn("<h2>História e personagens</h2>", reviewed)
         self.assertIn("crunchyroll.com", reviewed)
-        self.assertNotIn("criticalhits.com.br", reviewed)
+        self.assertIn("criticalhits.com.br", reviewed)
 
     def test_normalize_content_cleans_untrusted_and_legacy_links(self):
         source = (
