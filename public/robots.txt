@@ -3,3 +3,4 @@ Allow: /
 
 Sitemap: https://bcentretenimentootaku.com.br/sitemap.xml
 # Sitemap atualizado com o endereço curto do artigo Kiseijuu
+# Sincronizacao solicitada para atualizar a capa conforme o WordPress
