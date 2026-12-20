@@ -1891,6 +1891,27 @@ def import_new_posts() -> int:
 
     published_posts = fetch_posts()
     local_data = load_post_data()
+
+    # Migrate the previously published Kiseijuu metadata entry to its short URL
+    # before building the lookup, so synchronization updates the existing record
+    # instead of appending a duplicate article.
+    legacy_kiseijuu_slug = "kiseijuu-sei-no-kakuritsu-humanidade-sobrevivencia-e-os-limites-da-nossa-natureza"
+    for item in local_data:
+        if item.get("slug") == legacy_kiseijuu_slug:
+            item["slug"] = "kiseijuu"
+            item["hero_local"] = "/assets/images/covers/kiseijuu.png"
+
+    # Keep one metadata record per canonical slug.
+    unique_local_data: list[dict] = []
+    seen_slugs: set[str] = set()
+    for item in local_data:
+        item_slug = str(item.get("slug", ""))
+        if not item_slug or item_slug in seen_slugs:
+            continue
+        seen_slugs.add(item_slug)
+        unique_local_data.append(item)
+    local_data = unique_local_data
+
     local_by_slug = {
         str(item.get("slug", "")): item
         for item in local_data
