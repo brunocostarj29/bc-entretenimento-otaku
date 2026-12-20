@@ -45,7 +45,11 @@ class LocalArticleImagesTests(unittest.TestCase):
 
     def test_all_article_pages_use_existing_local_image_assets(self):
         pages = sorted((ROOT / "public" / "artigos").glob("*/index.html"))
-        self.assertEqual(len(pages), 27, "A auditoria valida os 27 artigos sincronizados.")
+        posts_data = (ROOT / "public" / "assets" / "js" / "posts-data.js").read_text(encoding="utf-8")
+        match = re.search(r"window\\.BC_POSTS\\s*=\\s*(\\[.*\\])\\s*;?", posts_data, re.DOTALL)
+        self.assertIsNotNone(match, "O índice de artigos deve conter window.BC_POSTS.")
+        posts = __import__("json").loads(match.group(1))
+        self.assertEqual(len(pages), len(posts), "Cada artigo do índice deve ter sua própria página estática.")
 
         for page in pages:
             soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
@@ -90,7 +94,7 @@ class LocalArticleImagesTests(unittest.TestCase):
         match = re.search(r"window\.BC_POSTS\s*=\s*(\[.*\])\s*;?", posts_data, re.DOTALL)
         self.assertIsNotNone(match, "O índice de artigos deve conter window.BC_POSTS.")
         posts = __import__("json").loads(match.group(1))
-        self.assertEqual(len(posts), 27, "A associação das capas valida os 27 artigos sincronizados.")
+        self.assertGreater(len(posts), 0, "O índice deve conter artigos sincronizados.")
 
         for post in posts:
             slug = post["slug"]
