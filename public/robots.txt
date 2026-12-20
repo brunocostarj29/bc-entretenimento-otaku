@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bcentretenimentootaku.com.br/sitemap.xml
