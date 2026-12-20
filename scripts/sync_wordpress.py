@@ -1915,6 +1915,8 @@ def import_new_posts() -> int:
             continue
 
         slug = str(raw_post.get("slug", "")).strip()
+        if slug == "kiseijuu-sei-no-kakuritsu-humanidade-sobrevivencia-e-os-limites-da-nossa-natureza":
+            slug = "kiseijuu"
         if not slug:
             continue
 
