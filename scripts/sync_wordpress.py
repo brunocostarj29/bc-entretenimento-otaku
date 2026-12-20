@@ -609,6 +609,8 @@ def make_post_data(post: dict, published: datetime) -> dict:
         "-",
         str(post.get("slug", "")).lower(),
     ).strip("-")
+    if slug == "kiseijuu-sei-no-kakuritsu-humanidade-sobrevivencia-e-os-limites-da-nossa-natureza":
+        slug = "kiseijuu"
 
     content = normalize_content(
         post.get("content", {}).get("rendered", ""), slug
