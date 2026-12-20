@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://bcentretenimentootaku.com.br/sitemap.xml
+# Sitemap atualizado com o endereço curto do artigo Kiseijuu
