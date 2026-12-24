@@ -139,7 +139,7 @@ class EditorialAndSocialTests(unittest.TestCase):
             "https://www.instagram.com/bc_entretenimentootaku/",
             "https://www.threads.com/@bc_entretenimentootaku",
             "https://x.com/bcpain_otaku",
-            "https://www.reddit.com/user/bcpain_otaku/",
+            "https://t.me/bc_divulga",
         ):
             self.assertIn(profile, js)
         for outdated_profile in (
@@ -152,7 +152,7 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertIn("article-share", js)
         self.assertIn("Copiar link", js)
         self.assertIn("www.facebook.com/sharer/sharer.php", js)
-        self.assertIn("www.reddit.com/submit", js)
+        self.assertIn("t.me/bc_divulga", js)
 
 
     def test_hajime_editorial_review_preserves_article_images_and_featured_cover_is_separate(self):
@@ -327,7 +327,7 @@ class EditorialAndSocialTests(unittest.TestCase):
                 self.assertLess(top_index, social_index)
                 self.assertLess(social_index, bottom_index)
                 social = footer.select_one(".footer-social")
-                self.assertEqual([a.get_text(strip=True) for a in social.select("a")], ["Facebook", "Instagram", "Threads", "X", "Reddit"])
+                self.assertEqual([a.get_text(strip=True) for a in social.select("a")], ["Facebook", "Instagram", "Threads", "X", "Telegram"])
                 self.assertEqual(len(footer.select(".footer-social")), 1)
                 sync_wordpress.install_gtm_snippet()
                 again = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
