@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import html
+from contextlib import closing
 import logging
 import os
 import sqlite3
@@ -50,7 +51,7 @@ def db() -> sqlite3.Connection:
 
 
 def init_db() -> None:
-    with db() as conn:
+    with closing(db()) as conn, conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS subscribers (
                 chat_id INTEGER PRIMARY KEY,
@@ -79,7 +80,7 @@ def subscribe_user(update: Update) -> None:
     user = update.effective_user
     chat = update.effective_chat
     now = datetime.now(timezone.utc).isoformat()
-    with db() as conn:
+    with closing(db()) as conn, conn:
         conn.execute(
             """INSERT INTO subscribers
                (chat_id, username, first_name, active, created_at, updated_at)
@@ -95,7 +96,7 @@ def subscribe_user(update: Update) -> None:
 
 
 def unsubscribe_chat(chat_id: int) -> None:
-    with db() as conn:
+    with closing(db()) as conn, conn:
         conn.execute(
             "UPDATE subscribers SET active=0, updated_at=? WHERE chat_id=?",
             (datetime.now(timezone.utc).isoformat(), chat_id),
@@ -103,7 +104,7 @@ def unsubscribe_chat(chat_id: int) -> None:
 
 
 def active_chat_ids() -> list[int]:
-    with db() as conn:
+    with closing(db()) as conn, conn:
         return [row["chat_id"] for row in conn.execute(
             "SELECT chat_id FROM subscribers WHERE active=1"
         )]
@@ -163,14 +164,22 @@ async def send_article(bot, chat_id: int, post: dict) -> None:
     cover = article_cover(post)
     try:
         if cover:
-            await bot.send_photo(
-                chat_id=chat_id,
-                photo=cover,
-                caption=caption,
-                parse_mode=ParseMode.HTML,
-            )
-        else:
-            await bot.send_message(chat_id=chat_id, text=caption, parse_mode=ParseMode.HTML, disable_web_page_preview=False)
+            try:
+                await bot.send_photo(
+                    chat_id=chat_id,
+                    photo=cover,
+                    caption=caption,
+                    parse_mode=ParseMode.HTML,
+                )
+                return
+            except Exception:
+                logger.warning("Capa indisponível para o artigo %s; enviando texto.", post.get("slug"))
+        await bot.send_message(
+            chat_id=chat_id,
+            text=caption,
+            parse_mode=ParseMode.HTML,
+            disable_web_page_preview=False,
+        )
     except Exception:
         logger.exception("Falha ao enviar artigo para chat %s", chat_id)
         raise
@@ -236,7 +245,7 @@ async def buttons(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 async def stats(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if update.effective_user.id not in ADMIN_IDS:
         return
-    with db() as conn:
+    with closing(db()) as conn, conn:
         total = conn.execute("SELECT COUNT(*) FROM subscribers WHERE active=1").fetchone()[0]
     await update.effective_message.reply_text(f"👥 Inscritos ativos: {total}")
 
@@ -269,7 +278,7 @@ async def publish_new_posts(context: ContextTypes.DEFAULT_TYPE) -> None:
     """Poll WordPress and send each newly published article once."""
     try:
         posts = await fetch_posts(20)
-        with db() as conn:
+        with closing(db()) as conn, conn:
             baseline = conn.execute(
                 "SELECT value FROM settings WHERE key='initial_baseline_done'"
             ).fetchone()
@@ -286,7 +295,7 @@ async def publish_new_posts(context: ContextTypes.DEFAULT_TYPE) -> None:
                 return
         for post in reversed(posts):
             post_id = int(post["id"])
-            with db() as conn:
+            with closing(db()) as conn, conn:
                 already_sent = conn.execute(
                     "SELECT 1 FROM sent_posts WHERE post_id=?", (post_id,)
                 ).fetchone()
@@ -300,7 +309,7 @@ async def publish_new_posts(context: ContextTypes.DEFAULT_TYPE) -> None:
                 except Exception:
                     continue
 
-            with db() as conn:
+            with closing(db()) as conn, conn:
                 conn.execute(
                     "INSERT OR IGNORE INTO sent_posts(post_id, sent_at) VALUES (?, ?)",
                     (post_id, datetime.now(timezone.utc).isoformat()),
