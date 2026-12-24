@@ -67,6 +67,12 @@ def init_db() -> None:
                 sent_at TEXT NOT NULL
             )
         """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+        """)
 
 
 def subscribe_user(update: Update) -> None:
@@ -263,6 +269,21 @@ async def publish_new_posts(context: ContextTypes.DEFAULT_TYPE) -> None:
     """Poll WordPress and send each newly published article once."""
     try:
         posts = await fetch_posts(20)
+        with db() as conn:
+            baseline = conn.execute(
+                "SELECT value FROM settings WHERE key='initial_baseline_done'"
+            ).fetchone()
+            if not baseline:
+                now = datetime.now(timezone.utc).isoformat()
+                conn.executemany(
+                    "INSERT OR IGNORE INTO sent_posts(post_id, sent_at) VALUES (?, ?)",
+                    [(int(post["id"]), now) for post in posts],
+                )
+                conn.execute(
+                    "INSERT INTO settings(key, value) VALUES ('initial_baseline_done', '1')"
+                )
+                logger.info("Primeira verificação: %s artigos existentes registrados sem disparo.", len(posts))
+                return
         for post in reversed(posts):
             post_id = int(post["id"])
             with db() as conn:
