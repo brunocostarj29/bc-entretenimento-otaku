@@ -1821,7 +1821,7 @@ def install_gtm_snippet() -> None:
 <a href="https://www.instagram.com/bc_entretenimentootaku/" target="_blank" rel="noopener noreferrer">Instagram</a>
 <a href="https://www.threads.com/@bc_entretenimentootaku" target="_blank" rel="noopener noreferrer">Threads</a>
 <a href="https://x.com/bcpain_otaku" target="_blank" rel="noopener noreferrer">X</a>
-<a href="https://www.reddit.com/user/bcpain_otaku/" target="_blank" rel="noopener noreferrer">Reddit</a>
+<a href="https://t.me/bc_divulga" target="_blank" rel="noopener noreferrer">Telegram</a>
 </nav>
 </div>
 </div>
