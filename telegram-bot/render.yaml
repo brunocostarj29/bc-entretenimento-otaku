@@ -1,0 +1,22 @@
+services:
+  - type: worker
+    name: bc-entretenimento-otaku-telegram
+    runtime: python
+    rootDir: telegram-bot
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    disk:
+      name: telegram-bot-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: ADMIN_IDS
+        sync: false
+      - key: SITE_URL
+        value: https://bcentretenimentootaku.com.br
+      - key: POLL_INTERVAL_MINUTES
+        value: "10"
+      - key: DATABASE_PATH
+        value: data/subscribers.sqlite3
