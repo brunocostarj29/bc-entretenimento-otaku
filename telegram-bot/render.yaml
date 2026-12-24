@@ -1,0 +1,14 @@
+services:
+  - type: worker
+    name: bc-staff-telegram
+    runtime: python
+    rootDir: telegram-bot
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot.py
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: SITE_URL
+        value: https://bcentretenimentootaku.com.br
+      - key: LOG_LEVEL
+        value: INFO
