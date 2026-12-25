@@ -152,7 +152,7 @@ class EditorialAndSocialTests(unittest.TestCase):
         self.assertIn("article-share", js)
         self.assertIn("Copiar link", js)
         self.assertIn("www.facebook.com/sharer/sharer.php", js)
-        self.assertIn("t.me/bc_divulga", js)
+        self.assertIn("t.me/BC_Staff_bot", js)
 
 
     def test_hajime_editorial_review_preserves_article_images_and_featured_cover_is_separate(self):
