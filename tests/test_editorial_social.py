@@ -139,7 +139,7 @@ class EditorialAndSocialTests(unittest.TestCase):
             "https://www.instagram.com/bc_entretenimentootaku/",
             "https://www.threads.com/@bc_entretenimentootaku",
             "https://x.com/bcpain_otaku",
-            "https://t.me/bc_divulga",
+            "https://t.me/BC_Staff_bot",
         ):
             self.assertIn(profile, js)
         for outdated_profile in (
