@@ -44,12 +44,18 @@ class LocalArticleImagesTests(unittest.TestCase):
                 self.assertTrue((ROOT / "public" / parsed.path.lstrip("/")).is_file(), f"Arquivo srcset ausente: {value}")
 
     def test_all_article_pages_use_existing_local_image_assets(self):
-        pages = sorted((ROOT / "public" / "artigos").glob("*/index.html"))
+        pages = sorted(
+            page
+            for page in (ROOT / "public" / "artigos").glob("*/index.html")
+            if page.parent.name != "pagina"
+        )
         posts_data = (ROOT / "public" / "assets" / "js" / "posts-data.js").read_text(encoding="utf-8")
         match = re.search(r"window\.BC_POSTS\s*=\s*(\[.*\])\s*;?", posts_data, re.DOTALL)
         self.assertIsNotNone(match, "O índice de artigos deve conter window.BC_POSTS.")
         posts = __import__("json").loads(match.group(1))
-        self.assertEqual(len(pages), len(posts), "Cada artigo do índice deve ter sua própria página estática.")
+        page_slugs = {page.parent.name for page in pages}
+        post_slugs = {post["slug"] for post in posts}
+        self.assertEqual(page_slugs, post_slugs, "Cada artigo do índice deve ter sua própria página estática, sem contar páginas de paginação.")
 
         for page in pages:
             soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
