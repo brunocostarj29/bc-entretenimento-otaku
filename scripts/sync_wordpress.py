@@ -1807,7 +1807,7 @@ def install_gtm_snippet() -> None:
 
         text = re.sub(
             r'(/assets/js/site\.js)(?:\?[^"\s>]*)?',
-            r"\1?v=3",
+            r"\1?v=4",
             text,
         )
 
@@ -1822,6 +1822,7 @@ def install_gtm_snippet() -> None:
 <a href="https://www.threads.com/@bc_entretenimentootaku" target="_blank" rel="noopener noreferrer">Threads</a>
 <a href="https://x.com/bcpain_otaku" target="_blank" rel="noopener noreferrer">X</a>
 <a href="https://t.me/BC_Staff_bot" target="_blank" rel="noopener noreferrer">Telegram</a>
+<a href="https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L" target="_blank" rel="noopener noreferrer">WhatsApp</a>
 </nav>
 </div>
 </div>
