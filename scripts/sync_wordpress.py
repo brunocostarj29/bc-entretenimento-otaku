@@ -1815,9 +1815,7 @@ def install_gtm_snippet() -> None:
         social_nav = """<a href="https://www.facebook.com/bcentretenimentootaku" target="_blank" rel="noopener noreferrer">Facebook</a>
 <a href="https://www.instagram.com/bc_entretenimentootaku/" target="_blank" rel="noopener noreferrer">Instagram</a>
 <a href="https://www.threads.com/@bc_entretenimentootaku" target="_blank" rel="noopener noreferrer">Threads</a>
-<a href="https://x.com/bcpain_otaku" target="_blank" rel="noopener noreferrer">X</a>
-<a href="https://t.me/BC_Staff_bot" target="_blank" rel="noopener noreferrer">Telegram</a>
-<a href="https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L" target="_blank" rel="noopener noreferrer">WhatsApp</a>"""
+<a href="https://x.com/bcpain_otaku" target="_blank" rel="noopener noreferrer">X</a>"""
         if re.search(r'<nav class="footer-social__links"[^>]*>', text):
             text = re.sub(
                 r'(<nav class="footer-social__links"[^>]*>).*?(</nav>)',
@@ -1836,8 +1834,6 @@ def install_gtm_snippet() -> None:
 <a href="https://www.instagram.com/bc_entretenimentootaku/" target="_blank" rel="noopener noreferrer">Instagram</a>
 <a href="https://www.threads.com/@bc_entretenimentootaku" target="_blank" rel="noopener noreferrer">Threads</a>
 <a href="https://x.com/bcpain_otaku" target="_blank" rel="noopener noreferrer">X</a>
-<a href="https://t.me/BC_Staff_bot" target="_blank" rel="noopener noreferrer">Telegram</a>
-<a href="https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L" target="_blank" rel="noopener noreferrer">WhatsApp</a>
 </nav>
 </div>
 </div>
