@@ -140,6 +140,7 @@ class EditorialAndSocialTests(unittest.TestCase):
             "https://www.threads.com/@bc_entretenimentootaku",
             "https://x.com/bcpain_otaku",
             "https://t.me/BC_Staff_bot",
+            "https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L",
         ):
             self.assertIn(profile, js)
         for outdated_profile in (
@@ -234,7 +235,7 @@ class EditorialAndSocialTests(unittest.TestCase):
                 legal_text = legal.read_text(encoding="utf-8")
 
                 self.assertIn('/assets/css/style.css?v=7', archive_text)
-                self.assertIn('/assets/js/site.js?v=3', archive_text)
+                self.assertIn('/assets/js/site.js?v=4', archive_text)
                 self.assertEqual(archive_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
                 self.assertEqual(article_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
                 self.assertEqual(legal_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
@@ -327,7 +328,7 @@ class EditorialAndSocialTests(unittest.TestCase):
                 self.assertLess(top_index, social_index)
                 self.assertLess(social_index, bottom_index)
                 social = footer.select_one(".footer-social")
-                self.assertEqual([a.get_text(strip=True) for a in social.select("a")], ["Facebook", "Instagram", "Threads", "X", "Telegram"])
+                self.assertEqual([a.get_text(strip=True) for a in social.select("a")], ["Facebook", "Instagram", "Threads", "X", "Telegram", "WhatsApp"])
                 self.assertEqual(len(footer.select(".footer-social")), 1)
                 sync_wordpress.install_gtm_snippet()
                 again = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
