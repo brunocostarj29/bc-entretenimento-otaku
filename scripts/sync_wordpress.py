@@ -1850,11 +1850,20 @@ def install_gtm_snippet() -> None:
             )
 
         if path.relative_to(PUBLIC).as_posix() == "contato/index.html":
-            text = text.replace("entre em contato com a nossa equipe pelo Telegram.", "entre em contato com a nossa equipe pelo Telegram ou pelo canal do WhatsApp.")
-            telegram_button = "<a class=\"button button--primary\" href=\"https://t.me/BC_Staff_bot\" target=\"_blank\" rel=\"noopener noreferrer\">Falar pelo Telegram ↗</a>"
-            whatsapp_button = "<a class=\"button button--primary\" href=\"https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L\" target=\"_blank\" rel=\"noopener noreferrer\">Acessar canal do WhatsApp ↗</a>"
-            if whatsapp_button not in text and telegram_button in text:
-                text = text.replace(telegram_button, telegram_button + "\\n          " + whatsapp_button, 1)
+            text = text.replace(
+                "entre em contato com a nossa equipe pelo Telegram.",
+                "entre em contato com a nossa equipe pelo Telegram ou pelo canal do WhatsApp.",
+            )
+            # Keep only the two channel CTAs, in the requested order.
+            contact_buttons = """<a class="button button--primary" href="https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L" target="_blank" rel="noopener noreferrer">Acessar canal do WhatsApp ↗</a>
+          <a class="button button--primary" href="https://t.me/BC_Staff_bot" target="_blank" rel="noopener noreferrer">Acessar canal do Telegram ↗</a>"""
+            text = re.sub(
+                r'<p><strong>Telegram:</strong>.*?</p>\s*<a class="button button--primary" href="https://t\.me/BC_Staff_bot".*?</a>\s*<a class="button button--primary" href="https://whatsapp\.com/channel/0029Vb9LRjh545us1UUjaE3L".*?</a>',
+                contact_buttons,
+                text,
+                count=1,
+                flags=re.DOTALL,
+            )
 
         if text != original:
             path.write_text(
