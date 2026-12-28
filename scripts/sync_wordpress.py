@@ -1807,11 +1807,26 @@ def install_gtm_snippet() -> None:
 
         text = re.sub(
             r'(/assets/js/site\.js)(?:\?[^"\s>]*)?',
-            r"\1?v=4",
+            r"\1?v=5",
             text,
         )
 
         # Render social links in HTML, after footer navigation and before copyright.
+        social_nav = """<a href="https://www.facebook.com/bcentretenimentootaku" target="_blank" rel="noopener noreferrer">Facebook</a>
+<a href="https://www.instagram.com/bc_entretenimentootaku/" target="_blank" rel="noopener noreferrer">Instagram</a>
+<a href="https://www.threads.com/@bc_entretenimentootaku" target="_blank" rel="noopener noreferrer">Threads</a>
+<a href="https://x.com/bcpain_otaku" target="_blank" rel="noopener noreferrer">X</a>
+<a href="https://t.me/BC_Staff_bot" target="_blank" rel="noopener noreferrer">Telegram</a>
+<a href="https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L" target="_blank" rel="noopener noreferrer">WhatsApp</a>"""
+        if re.search(r'<nav class="footer-social__links"[^>]*>', text):
+            text = re.sub(
+                r'(<nav class="footer-social__links"[^>]*>).*?(</nav>)',
+                lambda match: match.group(1) + social_nav + match.group(2),
+                text,
+                count=1,
+                flags=re.DOTALL,
+            )
+
         if 'class="footer-social"' not in text:
             social_section = """<div class="footer-social">
 <div class="container footer-social__inner">
@@ -1833,6 +1848,13 @@ def install_gtm_snippet() -> None:
                 text,
                 count=1,
             )
+
+        if path.relative_to(PUBLIC).as_posix() == "contato/index.html":
+            text = text.replace("entre em contato com a nossa equipe pelo Telegram.", "entre em contato com a nossa equipe pelo Telegram ou pelo canal do WhatsApp.")
+            telegram_button = "<a class=\"button button--primary\" href=\"https://t.me/BC_Staff_bot\" target=\"_blank\" rel=\"noopener noreferrer\">Falar pelo Telegram ↗</a>"
+            whatsapp_button = "<a class=\"button button--primary\" href=\"https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L\" target=\"_blank\" rel=\"noopener noreferrer\">Acessar canal do WhatsApp ↗</a>"
+            if whatsapp_button not in text and telegram_button in text:
+                text = text.replace(telegram_button, telegram_button + "\\n          " + whatsapp_button, 1)
 
         if text != original:
             path.write_text(

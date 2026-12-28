@@ -11,6 +11,11 @@ import sync_wordpress
 
 
 class EditorialAndSocialTests(unittest.TestCase):
+    def test_contact_page_exposes_whatsapp_channel_button(self):
+        contact = (ROOT / "public/contato/index.html").read_text(encoding="utf-8")
+        self.assertIn("Acessar canal do WhatsApp", contact)
+        self.assertIn("https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L", contact)
+
     def test_homepage_feature_uses_the_first_article_in_sorted_archive(self):
         archive = BeautifulSoup(
             (ROOT / "public/artigos/index.html").read_text(encoding="utf-8"),
@@ -235,7 +240,7 @@ class EditorialAndSocialTests(unittest.TestCase):
                 legal_text = legal.read_text(encoding="utf-8")
 
                 self.assertIn('/assets/css/style.css?v=7', archive_text)
-                self.assertIn('/assets/js/site.js?v=4', archive_text)
+                self.assertIn('/assets/js/site.js?v=5', archive_text)
                 self.assertEqual(archive_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
                 self.assertEqual(article_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
                 self.assertEqual(legal_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)

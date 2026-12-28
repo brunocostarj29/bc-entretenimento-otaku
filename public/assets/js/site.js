@@ -30,7 +30,6 @@ if(articleHeader&&!document.querySelector('.article-share')){
   ['X','https://twitter.com/intent/tweet?text='+encodedTitle+'&url='+encodedUrl],
   ['Threads','https://www.threads.net/intent/post?text='+encodedTitle+'%20'+encodedUrl],
   ['Telegram','https://t.me/BC_Staff_bot'],
- ['WhatsApp','https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L'],
   ['WhatsApp','https://api.whatsapp.com/send?text='+encodedTitle+'%20'+encodedUrl]
  ];
  options.forEach(([label,href])=>{
@@ -72,7 +71,8 @@ const socialLinks=[
  ['Instagram','https://www.instagram.com/bc_entretenimentootaku/'],
  ['Threads','https://www.threads.com/@bc_entretenimentootaku'],
  ['X','https://x.com/bcpain_otaku'],
- ['Telegram','https://t.me/BC_Staff_bot']
+ ['Telegram','https://t.me/BC_Staff_bot'],
+ ['WhatsApp','https://whatsapp.com/channel/0029Vb9LRjh545us1UUjaE3L']
 ];
 if(siteFooter){
  let social=siteFooter.querySelector('.footer-social');
