@@ -240,7 +240,7 @@ class EditorialAndSocialTests(unittest.TestCase):
                 legal_text = legal.read_text(encoding="utf-8")
 
                 self.assertIn('/assets/css/style.css?v=7', archive_text)
-                self.assertIn('/assets/js/site.js?v=5', archive_text)
+                self.assertIn('/assets/js/site.js?v=6', archive_text)
                 self.assertEqual(archive_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
                 self.assertEqual(article_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)
                 self.assertEqual(legal_text.count('adsbygoogle.js?client=ca-pub-7292980990333683'), 1)

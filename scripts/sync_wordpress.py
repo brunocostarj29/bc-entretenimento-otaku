@@ -1807,7 +1807,7 @@ def install_gtm_snippet() -> None:
 
         text = re.sub(
             r'(/assets/js/site\.js)(?:\?[^"\s>]*)?',
-            r"\1?v=5",
+            r"\1?v=6",
             text,
         )
 
