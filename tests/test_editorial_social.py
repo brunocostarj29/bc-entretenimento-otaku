@@ -333,7 +333,7 @@ class EditorialAndSocialTests(unittest.TestCase):
                 self.assertLess(top_index, social_index)
                 self.assertLess(social_index, bottom_index)
                 social = footer.select_one(".footer-social")
-                self.assertEqual([a.get_text(strip=True) for a in social.select("a")], ["Facebook", "Instagram", "Threads", "X", "Telegram", "WhatsApp"])
+                self.assertEqual([a.get_text(strip=True) for a in social.select("a")], ["Facebook", "Instagram", "Threads", "X"])
                 self.assertEqual(len(footer.select(".footer-social")), 1)
                 sync_wordpress.install_gtm_snippet()
                 again = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
