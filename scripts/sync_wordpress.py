@@ -1851,7 +1851,7 @@ def install_gtm_snippet() -> None:
                 "entre em contato com a nossa equipe pelos grupos do WhatsApp e do Telegram.",
             )
             # Keep only the two group CTAs, in the requested order.
-            contact_buttons = """<a class="button button--primary" href="https://chat.whatsapp.com/KAjW4NgxP6i913SjhTGeCB" target="_blank" rel="noopener noreferrer">Entrar no grupo do WhatsApp ↗</a>
+            contact_buttons = """<a class="button button--primary" href="https://chat.whatsapp.com/Cr21q4QXZfs77E3qzLMgfk" target="_blank" rel="noopener noreferrer">Entrar no grupo do WhatsApp ↗</a>
           <a class="button button--primary" href="https://t.me/bcstaff_grupo" target="_blank" rel="noopener noreferrer">Entrar no grupo do Telegram ↗</a>"""
             text = re.sub(
                 r'<p><strong>Telegram:</strong>.*?</p>\s*<a class="button button--primary" href="https://t\.me/BC_Staff_bot".*?</a>\s*<a class="button button--primary" href="https://whatsapp\.com/channel/0029Vb9LRjh545us1UUjaE3L".*?</a>',
