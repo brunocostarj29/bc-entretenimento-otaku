@@ -1848,7 +1848,7 @@ def install_gtm_snippet() -> None:
         if path.relative_to(PUBLIC).as_posix() == "contato/index.html":
             text = text.replace(
                 "entre em contato com a nossa equipe pelo Telegram.",
-                "entre em contato com a nossa equipe pelo Telegram ou pelo grupo do WhatsApp.",
+                "entre em contato com a nossa equipe pelos grupos do WhatsApp e do Telegram.",
             )
             # Keep only the two group CTAs, in the requested order.
             contact_buttons = """<a class="button button--primary" href="https://chat.whatsapp.com/KAjW4NgxP6i913SjhTGeCB" target="_blank" rel="noopener noreferrer">Entrar no grupo do WhatsApp ↗</a>
