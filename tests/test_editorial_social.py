@@ -14,7 +14,7 @@ class EditorialAndSocialTests(unittest.TestCase):
     def test_contact_page_exposes_whatsapp_channel_button(self):
         contact = (ROOT / "public/contato/index.html").read_text(encoding="utf-8")
         self.assertIn("Entrar no grupo do WhatsApp", contact)
-        self.assertIn("https://chat.whatsapp.com/KAjW4NgxP6i913SjhTGeCB", contact)
+        self.assertIn("https://chat.whatsapp.com/Cr21q4QXZfs77E3qzLMgfk", contact)
 
     def test_homepage_feature_uses_the_first_article_in_sorted_archive(self):
         archive = BeautifulSoup(
